@@ -1,0 +1,5 @@
+# Otomatik oluşan dosyalar (GitHub'a yüklenmez)
+__pycache__/
+*.pyc
+.venv/
+artifacts/
