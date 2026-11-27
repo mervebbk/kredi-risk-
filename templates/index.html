@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Açıklanabilir Kredi Riski – Karar Destek</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --ink:#1d2433; --muted:#667085; --line:#e4e7ec;
+    --accent:#2f5bea; --accent-soft:#e8eefe;
+    --low:#12805c; --low-soft:#e3f5ee; --mid:#b26b00; --mid-soft:#fff3dc; --high:#c0362c; --high-soft:#fde8e6;
+    --up:#c0362c; --down:#12805c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  header h1{font-size:18px;margin:0;flex:1;min-width:240px}
+  header .note{font-size:12px;color:var(--mid);background:var(--mid-soft);padding:4px 10px;border-radius:99px}
+  nav{display:flex;gap:4px}
+  nav button{border:0;background:transparent;padding:8px 14px;border-radius:8px;font:inherit;color:var(--muted);cursor:pointer}
+  nav button.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  main{max-width:1240px;margin:0 auto;padding:20px 16px}
+  .grid{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:18px}
+  .card h2{font-size:15px;margin:0 0 12px}
+  .card h2 small{font-weight:400;color:var(--muted)}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+  .chip.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .field{margin:10px 0}
+  .field label{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+  .field label b{color:var(--ink);font-weight:600}
+  .field input[type=range]{width:100%;accent-color:var(--accent)}
+  .field select{width:100%;padding:6px;border:1px solid var(--line);border-radius:8px;font:inherit}
+  .lock{font-size:11px;color:var(--muted)}
+  .btn{width:100%;margin-top:10px;background:var(--accent);color:#fff;border:0;border-radius:10px;padding:11px;font:inherit;font-weight:600;cursor:pointer}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .hero{display:grid;grid-template-columns:220px 1fr;gap:18px;align-items:center}
+  @media (max-width:640px){.hero{grid-template-columns:1fr}}
+  .gauge{text-align:center}
+  .gauge .num{font-size:40px;font-weight:700;line-height:1}
+  .gauge .lbl{font-size:12px;color:var(--muted)}
+  .band{display:inline-block;padding:6px 12px;border-radius:8px;font-weight:700;margin-bottom:6px}
+  .band.dusuk{background:var(--low-soft);color:var(--low)}
+  .band.orta{background:var(--mid-soft);color:var(--mid)}
+  .band.yuksek{background:var(--high-soft);color:var(--high)}
+  .scale{position:relative;height:14px;border-radius:7px;margin:14px 0 4px;overflow:hidden;display:flex}
+  .scale div{height:100%}
+  .marker{position:absolute;top:-4px;width:3px;height:22px;background:var(--ink);border-radius:2px}
+  .scale-wrap{position:relative}
+  .scale-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
+  .kpi{background:var(--bg);border-radius:10px;padding:10px}
+  .kpi .v{font-weight:700;font-size:17px}
+  .kpi .k{font-size:12px;color:var(--muted)}
+  .narr{background:var(--bg);border-left:3px solid var(--accent);padding:10px 12px;border-radius:6px;font-size:14px}
+  .contrib{display:grid;grid-template-columns:200px 1fr 70px;gap:8px;align-items:center;font-size:13px;padding:4px 0}
+  @media (max-width:640px){.contrib{grid-template-columns:120px 1fr 60px}}
+  .contrib .name small{color:var(--muted);display:block}
+  .bar-track{position:relative;height:16px;background:linear-gradient(to right,transparent calc(50% - .5px),var(--line) calc(50% - .5px),var(--line) calc(50% + .5px),transparent calc(50% + .5px))}
+  .bar{position:absolute;top:2px;height:12px;border-radius:3px}
+  .pp{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  .legend{font-size:12px;color:var(--muted);display:flex;gap:16px;margin-bottom:6px}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+  .cf{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+  .cf .chg{font-size:14px}
+  .cf .chg span{color:var(--muted)}
+  .cf .res{font-size:12px;color:var(--muted);margin-top:4px}
+  .empty{color:var(--muted);font-size:14px}
+  .tabpane{display:none}.tabpane.active{display:block}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:500;font-size:12px}
+  td.n{text-align:right;font-variant-numeric:tabular-nums}
+  .charts{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:900px){.charts{grid-template-columns:1fr}}
+  svg text{font-family:inherit}
+  .err{background:var(--high-soft);color:var(--high);padding:10px;border-radius:8px;margin-bottom:12px;display:none}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 16px 30px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Açıklanabilir Kredi Riski Tahmini ve Karar Destek Sistemi</h1>
+  <span class="note">⚠ Sentetik veri – demo amaçlıdır</span>
+  <nav>
+    <button data-tab="basvuru" class="active">Başvuru Analizi</button>
+    <button data-tab="model">Model Performansı</button>
+  </nav>
+</header>
+
+<main>
+  <div class="err" id="err"></div>
+
+  <!-- ===================== SEKME 1: BAŞVURU ===================== -->
+  <section class="tabpane active" id="tab-basvuru">
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2>Örnek başvurular</h2>
+          <div class="row" id="presets"></div>
+        </div>
+        <div class="card">
+          <h2>Başvuru bilgileri</h2>
+          <div id="form"></div>
+        </div>
+        <div class="card">
+          <h2>Model ve politika eşikleri</h2>
+          <div class="row" id="models"></div>
+          <div class="field">
+            <label>Onay eşiği (bunun altı düşük risk) <b id="lowv"></b></label>
+            <input type="range" id="low" min="0.05" max="0.60" step="0.01" value="0.20">
+          </div>
+          <div class="field">
+            <label>Ret eşiği (bunun üstü yüksek risk) <b id="highv"></b></label>
+            <input type="range" id="high" min="0.10" max="0.90" step="0.01" value="0.45">
+          </div>
+          <button class="btn" id="run">Riski hesapla</button>
+        </div>
+      </div>
+
+      <div id="results">
+        <div class="card">
+          <div class="hero">
+            <div class="gauge">
+              <div class="lbl">Temerrüt olasılığı</div>
+              <div class="num" id="risk">–</div>
+              <div class="lbl" id="modelname"></div>
+            </div>
+            <div>
+              <div class="band" id="band">–</div>
+              <div id="action" style="font-weight:600"></div>
+              <div id="detail" class="empty"></div>
+              <div class="scale-wrap">
+                <div class="scale" id="scale"></div>
+                <div class="marker" id="marker" style="left:0"></div>
+              </div>
+              <div class="scale-labels"><span>%0</span><span>%50</span><span>%100</span></div>
+            </div>
+          </div>
+          <div class="kpis">
+            <div class="kpi"><div class="k">Referans (ortalama) risk</div><div class="v" id="base">–</div></div>
+            <div class="kpi"><div class="k">Beklenen kayıp (PD×LGD×EAD)</div><div class="v" id="el">–</div></div>
+            <div class="kpi"><div class="k">LGD (varsayım)</div><div class="v" id="lgd">–</div></div>
+            <div class="kpi"><div class="k">EAD (kredi tutarı)</div><div class="v" id="ead">–</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Gerekçe notu <small>(otomatik)</small></h2>
+          <div class="narr" id="narr">–</div>
+        </div>
+
+        <div class="card">
+          <h2>Neden bu risk? <small>Shapley katkıları – her özellik riski kaç puan değiştirdi</small></h2>
+          <div class="legend">
+            <span><i class="sw" style="background:var(--up)"></i>Riski artırır</span>
+            <span><i class="sw" style="background:var(--down)"></i>Riski azaltır</span>
+          </div>
+          <div id="contribs"></div>
+          <div class="empty" id="check" style="font-size:12px;margin-top:8px"></div>
+        </div>
+
+        <div class="card">
+          <h2>Ne değişirse karar değişir? <small>Karşı-olgusal öneriler (yalnız değiştirilebilir özellikler)</small></h2>
+          <div id="cf"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SEKME 2: MODEL ===================== -->
+  <section class="tabpane" id="tab-model">
+    <div class="card">
+      <h2>Veri ve metrikler <small id="datainfo"></small></h2>
+      <table id="metrics"></table>
+    </div>
+    <div class="charts">
+      <div class="card"><h2>ROC eğrisi</h2><div id="roc"></div></div>
+      <div class="card"><h2>Kalibrasyon <small>(tahmin edilen vs gerçekleşen)</small></h2><div id="cal"></div></div>
+    </div>
+    <div class="charts">
+      <div class="card"><h2>Global önem <small>Permütasyon önemi (AUC düşüşü)</small></h2>
+        <div class="row" id="impmodels" style="margin-bottom:10px"></div><div id="imp"></div></div>
+      <div class="card"><h2>Lojistik Regresyon katsayıları <small>(standartlaştırılmış)</small></h2><div id="coef"></div></div>
+    </div>
+  </section>
+</main>
+<footer>Eğitim prototipidir; gerçek kredi kararlarında kullanılamaz. Nihai karar her zaman analistindir.</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const pct = (v, d=1) => "%" + (v*100).toFixed(d).replace(".", ",");
+const tl = v => Math.round(v).toLocaleString("tr-TR") + " TL";
+const COLORS = {lr:"#2f5bea", gb:"#d9480f"};
+
+let META = null, state = {model:"gb", values:{}, preset:null}, impModel = "gb";
+
+function fmt(f, v){
+  if (f.kind === "bool") return v >= 0.5 ? "Var" : "Yok";
+  const s = Math.round(v).toLocaleString("tr-TR");
+  if (f.unit === "TL") return s + " TL";
+  if (f.unit === "%") return "%" + s;
+  return f.unit ? s + " " + f.unit : s;
+}
+
+function showErr(msg){ const e=$("err"); e.textContent=msg; e.style.display = msg ? "block" : "none"; }
+
+/* ---------- Sekmeler ---------- */
+function setTab(t){
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab===t));
+  document.querySelectorAll(".tabpane").forEach(p => p.classList.toggle("active", p.id==="tab-"+t));
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => { setTab(b.dataset.tab); history.replaceState(null,"",location.search + (b.dataset.tab==="model" ? "#model" : "")); });
+
+/* ---------- Form ---------- */
+function buildForm(){
+  const box = $("form"); box.innerHTML = "";
+  META.features.forEach(f => {
+    const d = document.createElement("div"); d.className = "field";
+    const lock = f.actionable ? "" : ' <span class="lock" title="Başvurucu değiştiremez; öneri olarak sunulmaz">🔒</span>';
+    let input;
+    if (f.kind === "bool") {
+      input = `<select id="f_${f.name}"><option value="0">Yok</option><option value="1">Var</option></select>`;
+    } else if (f.choices) {
+      input = `<select id="f_${f.name}">${f.choices.map(c=>`<option value="${c}">${c} ay</option>`).join("")}</select>`;
+    } else {
+      input = `<input type="range" id="f_${f.name}" min="${f.min}" max="${f.max}" step="${f.step}">`;
+    }
+    d.innerHTML = `<label title="${f.help||""}"><span>${f.label}${lock}</span><b id="v_${f.name}"></b></label>${input}`;
+    box.appendChild(d);
+    const el = d.querySelector("#f_"+f.name);
+    el.addEventListener("input", () => { state.values[f.name] = +el.value; state.preset=null; markPresets(); $("v_"+f.name).textContent = fmt(f, +el.value); });
+    el.addEventListener("change", run);
+  });
+}
+function setValues(vals){
+  META.features.forEach(f => {
+    let v = vals[f.name] ?? f.default;
+    if (f.choices && !f.choices.includes(v)) v = f.choices.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a);
+    state.values[f.name] = v;
+    $("f_"+f.name).value = v;
+    $("v_"+f.name).textContent = fmt(f, v);
+  });
+}
+
+/* ---------- Örnekler ve model seçimi ---------- */
+function buildPresets(){
+  const box = $("presets"); box.innerHTML = "";
+  META.presets.forEach(p => {
+    const b = document.createElement("button"); b.className="chip"; b.textContent=p.title; b.dataset.id=p.id;
+    b.onclick = () => { state.preset=p.id; setValues(p.values); markPresets(); run(); };
+    box.appendChild(b);
+  });
+}
+function markPresets(){ document.querySelectorAll("#presets .chip").forEach(b => b.classList.toggle("active", b.dataset.id===state.preset)); }
+
+function buildModelChips(boxId, current, onPick){
+  const box = $(boxId); box.innerHTML = "";
+  Object.entries(META.titles).forEach(([k,t]) => {
+    const b = document.createElement("button"); b.className="chip"+(k===current?" active":""); b.textContent=t;
+    b.onclick = () => { box.querySelectorAll(".chip").forEach(x=>x.classList.remove("active")); b.classList.add("active"); onPick(k); };
+    box.appendChild(b);
+  });
+}
+
+/* ---------- Eşikler ---------- */
+function syncThresholds(changed){
+  let lo = +$("low").value, hi = +$("high").value;
+  if (lo >= hi) { if (changed==="low") hi = Math.min(0.90, lo+0.01); else lo = Math.max(0.05, hi-0.01); $("low").value=lo; $("high").value=hi; }
+  $("lowv").textContent = pct(lo,0); $("highv").textContent = pct(hi,0);
+  $("scale").innerHTML = `<div style="width:${lo*100}%;background:var(--low)"></div><div style="width:${(hi-lo)*100}%;background:var(--mid)"></div><div style="flex:1;background:var(--high)"></div>`;
+}
+["low","high"].forEach(id => { $(id).addEventListener("input", () => syncThresholds(id)); $(id).addEventListener("change", run); });
+
+/* ---------- Tahmin ---------- */
+async function run(){
+  const btn = $("run"); btn.disabled = true; btn.textContent = "Hesaplanıyor…";
+  try {
+    const r = await fetch("/api/predict", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({features: state.values, model: state.model, low: +$("low").value, high: +$("high").value})});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "Sunucu hatası");
+    showErr(""); render(d);
+  } catch(e){ showErr("Hata: " + e.message); }
+  finally { btn.disabled = false; btn.textContent = "Riski hesapla"; }
+}
+$("run").onclick = run;
+
+function render(d){
+  $("risk").textContent = pct(d.risk);
+  $("risk").style.color = d.decision.band==="dusuk" ? "var(--low)" : d.decision.band==="orta" ? "var(--mid)" : "var(--high)";
+  $("modelname").textContent = d.model_title;
+  const band = $("band"); band.className = "band " + d.decision.band; band.textContent = d.decision.band_text;
+  $("action").textContent = d.decision.action;
+  $("detail").textContent = d.decision.detail;
+  $("marker").style.left = `calc(${Math.min(99.5, d.risk*100)}% - 1px)`;
+  $("base").textContent = pct(d.base);
+  $("el").textContent = tl(d.expected_loss.el);
+  $("lgd").textContent = pct(d.expected_loss.lgd, 0);
+  $("ead").textContent = tl(d.expected_loss.ead);
+  $("narr").textContent = d.narrative;
+
+  // Shapley katkıları
+  const maxAbs = Math.max(1, ...d.contributions.map(r => Math.abs(r.phi_pp)));
+  $("contribs").innerHTML = d.contributions.map(r => {
+    const w = Math.abs(r.phi_pp)/maxAbs*50, pos = r.phi_pp >= 0;
+    const style = pos ? `left:50%;width:${w}%;background:var(--up)` : `left:${50-w}%;width:${w}%;background:var(--down)`;
+    const sign = (r.phi_pp>=0?"+":"") + r.phi_pp.toFixed(1).replace(".",",");
+    return `<div class="contrib"><div class="name">${r.label}<small>${r.display}</small></div>
+      <div class="bar-track"><div class="bar" style="${style}"></div></div>
+      <div class="pp" style="color:${pos?"var(--up)":"var(--down)"}">${sign}</div></div>`;
+  }).join("");
+  $("check").textContent = `Kontrol: katkıların toplamı = tahmin − referans risk (fark: ${d.phi_sum_check.toExponential(1)}). Birim: yüzde puan.`;
+
+  // Karşı-olgusal
+  const cf = d.counterfactual, box = $("cf");
+  if (cf.zaten_hedefte) {
+    box.innerHTML = `<div class="empty">✔ Risk zaten onay eşiğinin (${pct(cf.hedef,0)}) altında; değişiklik önerisi gerekmiyor.</div>`;
+  } else if (!cf.ulasilabilir) {
+    box.innerHTML = `<div class="empty">Değiştirilebilir özelliklerle risk ${pct(cf.hedef,0)} altına indirilemiyor. En iyi durumda ulaşılabilen risk: <b>${pct(cf.en_iyi_risk)}</b>.</div>`;
+  } else {
+    box.innerHTML = `<div class="empty" style="margin-bottom:8px">Hedef: riski onay eşiği olan <b>${pct(cf.hedef,0)}</b> altına indirmek (şu an ${pct(cf.mevcut_risk)}).</div>` +
+      cf.oneriler.map((o,i) => `<div class="cf"><div class="chg"><b>Öneri ${i+1}:</b> ` +
+        o.degisiklikler.map(c => `${c.label}: <span>${c.from_text}</span> → <b>${c.to_text}</b>`).join(" &nbsp;+&nbsp; ") +
+        `</div><div class="res">Bu değişiklikle yeni risk: <b>${pct(o.yeni_risk)}</b></div></div>`).join("");
+  }
+}
+
+/* ---------- Model sekmesi: SVG grafikler ---------- */
+function lineChart(series, opts){
+  const W=420,H=300,L=44,R=12,T=12,B=40, iw=W-L-R, ih=H-T-B;
+  const x = v => L + v*iw, y = v => T + (1-v)*ih;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">`;
+  for (let i=0;i<=5;i++){ const v=i/5;
+    s += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e4e7ec"/>`;
+    s += `<text x="${L-6}" y="${y(v)+4}" font-size="11" text-anchor="end" fill="#667085">${v.toFixed(1)}</text>`;
+    s += `<text x="${x(v)}" y="${H-B+16}" font-size="11" text-anchor="middle" fill="#667085">${v.toFixed(1)}</text>`;
+  }
+  s += `<line x1="${x(0)}" y1="${y(0)}" x2="${x(1)}" y2="${y(1)}" stroke="#98a2b3" stroke-dasharray="4 4"/>`;
+  series.forEach(se => {
+    s += `<polyline fill="none" stroke="${se.color}" stroke-width="2.2" points="${se.pts.map(p=>x(p[0])+","+y(p[1])).join(" ")}"/>`;
+    if (opts.dots) se.pts.forEach(p => s += `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="3.5" fill="${se.color}"/>`);
+  });
+  s += `<text x="${L+iw/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="#1d2433">${opts.xl}</text>`;
+  s += `<text x="12" y="${T+ih/2}" font-size="12" text-anchor="middle" fill="#1d2433" transform="rotate(-90 12 ${T+ih/2})">${opts.yl}</text>`;
+  let ly = T+10; series.forEach(se => { s += `<rect x="${L+iw-150}" y="${ly+ih-60}" width="10" height="10" fill="${se.color}"/><text x="${L+iw-135}" y="${ly+ih-51}" font-size="12">${se.name}</text>`; ly += 18; });
+  return s + "</svg>";
+}
+function hbars(items, valFmt, colorFn){
+  const max = Math.max(...items.map(i=>Math.abs(i.v))) || 1;
+  return items.map(i => `<div class="contrib" style="grid-template-columns:170px 1fr 70px">
+    <div class="name">${i.label}</div>
+    <div style="position:relative;height:14px;background:#f2f4f7;border-radius:3px"><div style="position:absolute;left:0;top:0;height:14px;width:${Math.abs(i.v)/max*100}%;background:${colorFn(i)};border-radius:3px"></div></div>
+    <div class="pp">${valFmt(i.v)}</div></div>`).join("");
+}
+function buildModelTab(){
+  const m = META;
+  $("datainfo").textContent = `${m.data_note} · ${m.n_total.toLocaleString("tr-TR")} kayıt (eğitim ${m.n_train.toLocaleString("tr-TR")}, test ${m.n_test.toLocaleString("tr-TR")}) · temerrüt oranı ${pct(m.default_rate)}`;
+  const keys = Object.keys(m.titles);
+  $("metrics").innerHTML = `<tr><th>Model</th><th style="text-align:right">ROC-AUC ↑</th><th style="text-align:right">PR-AUC ↑</th><th style="text-align:right">KS ↑</th><th style="text-align:right">Brier ↓</th></tr>` +
+    keys.map(k => { const x=m.metrics[k]; return `<tr><td><i class="sw" style="background:${COLORS[k]}"></i>${m.titles[k]}</td><td class="n">${x.roc_auc.toFixed(3)}</td><td class="n">${x.pr_auc.toFixed(3)}</td><td class="n">${x.ks.toFixed(3)}</td><td class="n">${x.brier.toFixed(3)}</td></tr>`; }).join("");
+  $("roc").innerHTML = lineChart(keys.map(k=>({name:m.titles[k], color:COLORS[k], pts:m.roc[k]})), {xl:"Yanlış pozitif oranı", yl:"Doğru pozitif oranı"});
+  $("cal").innerHTML = lineChart(keys.map(k=>({name:m.titles[k], color:COLORS[k], pts:m.calibration[k]})), {xl:"Tahmin edilen olasılık", yl:"Gerçekleşen oran", dots:true});
+  const drawImp = () => $("imp").innerHTML = hbars(m.importance[impModel].map(r=>({label:r.label, v:r.mean})), v=>v.toFixed(3), ()=>COLORS[impModel]);
+  buildModelChips("impmodels", impModel, k => { impModel=k; drawImp(); });
+  drawImp();
+  $("coef").innerHTML = hbars(m.lr_coefficients.map(r=>({label:r.feature, v:r.coef})), v=>(v>=0?"+":"")+v.toFixed(2), i=> i.v>=0 ? "var(--up)" : "var(--down)") +
+    `<div class="empty" style="font-size:12px;margin-top:8px">Pozitif katsayı riski artırır, negatif azaltır.</div>`;
+}
+
+/* ---------- Başlangıç ---------- */
+(async function init(){
+  try {
+    const r = await fetch("/api/meta"); META = await r.json();
+  } catch(e){ showErr("Sunucuya bağlanılamadı. 'python app.py' çalışıyor mu?"); return; }
+  const q = new URLSearchParams(location.search);
+  if (q.get("model") && META.titles[q.get("model")]) state.model = q.get("model");
+  impModel = state.model;
+  buildForm(); buildPresets();
+  buildModelChips("models", state.model, k => { state.model=k; run(); });
+  const p = META.presets.find(x => x.id === (q.get("preset") || "orta")) || META.presets[0];
+  state.preset = p.id; setValues(p.values); markPresets();
+  syncThresholds();
+  buildModelTab();
+  if (location.hash === "#model") setTab("model");
+  run();
+})();
+</script>
+</body>
+</html>
