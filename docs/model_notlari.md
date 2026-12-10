@@ -1,0 +1,79 @@
+# Model Notları (v2: oransal özellikler)
+
+Güncel model `python src/train.py` ile üretilir. Çıktılar: `models/kredi_risk_modeli_oransal.pkl`
+ve `models/model_metadata.json` (özellikler, eşikler, test metrikleri). Uygulama (`app/app.py`)
+eşikleri ve modeli yalnızca bu dosyalardan okur; eşikleri kodda elle yazmaya gerek yoktur.
+
+## Neden yeniden eğitildi?
+
+- Eski model (`notebooks/eski/`) Tayvan doları cinsinden ham tutarlarla eğitilmişti; TL ile kullanılamaz.
+- Uygulamadaki eşikler (0.20 / 0.40) ile notebook'ta seçilen eşik (0.15) birbiriyle uyumsuzdu.
+
+## Özellikler (6 adet, `src/features.py`)
+
+`limit_kullanim_orani`, `odeme_orani`, `gecikme_sayisi`, `en_uzun_gecikme`, `son_ay_gecikme`, `AGE`.
+Oranlar para birimine bağımlı değildir. `SEX` kullanılmaz. Gelir bilgisi UCI verisinde yoktur; gelir
+ve borç/gelir oranı banka kuralı katmanında (`data/external/banka_kriterleri.csv`) ele alınacaktır.
+
+## Karşılaştırma (egitim verisinde 5 katlı çapraz doğrulama, kalibre RF)
+
+| Özellik kümesi | ROC-AUC | Brier |
+|---|---|---|
+| 22 ham özellik (eski) | 0.7779 | 0.1358 |
+| 5 oransal özellik | 0.7601 | 0.1413 |
+| **6 oransal özellik (seçilen)** | 0.7687 | 0.1358 |
+
+Para birimine bağımsızlığın bedeli yaklaşık 0.01 ROC-AUC'dir.
+
+## Eşik seçimi (tek kaynak: model_metadata.json)
+
+- Eşikler yalnızca **eğitim verisinin out-of-fold olasılıklarıyla** seçilir; test verisi yalnızca son değerlendirmede kullanılır.
+- `esik_onay`: yanlış onay maliyeti 5, yanlış ret maliyeti 1 varsayımıyla toplam maliyeti en azaltan eşik (0.21).
+- `esik_red = 0.50`: kalibre olasılık 0.5 ve üzeri, temerrüdün temerrütsüzlükten daha olası olduğu anlamına gelir.
+- Bölgeler: **Onayla** (p < 0.21), **Manuel İnceleme** (0.21 - 0.50), **Reddet** (p ≥ 0.50).
+  Riskli başvurular otomatik reddedilmez; yalnızca yüksek riskliler reddedilir, ara bölge insan incelemesine gider.
+- Maliyet oranı (5:1) bir varsayımdır, gerçek bir bankanın maliyetini temsil etmez.
+
+## Test sonuçları (6.000 müşteri, bir kez değerlendirildi)
+
+ROC-AUC 0.7652, PR-AUC 0.5509, KS 0.4129, Gini 0.5305, Brier 0.138.
+
+| Karar | Müşteri payı | Gerçek temerrüt oranı |
+|---|---|---|
+| Onayla | %67.0 | %11.9 |
+| Manuel İnceleme | %19.8 | %28.3 |
+| Reddet | %13.2 | %64.8 |
+
+Bölgeler artan risk sırasındadır (genel temerrüt oranı %22.1).
+
+## Eski model
+
+İlk sürüm (22 ham özellik, Tayvan doları tutarlarıyla, ROC-AUC ≈ 0.776) uygulamadan kaldırıldı; model dosyaları repodan silindi.
+Süreç kaydı olarak yalnızca `notebooks/eski/03_model_egitimi_eski_22_ozellik.ipynb` (çıktılarıyla) saklanır.
+
+## Sınırlılıklar: veri ve uygulama alanı uyumsuzluğu
+
+- **Hedef değişken:** UCI verisi, Tayvan'daki kredi kartı müşterilerinin bir sonraki ay temerrüdünü içerir (2005). Uygulamadaki
+  banka modülü ise Türkiye'de ihtiyaç kredisi ön uygunluğunu gösterir. Bu iki alan aynı değildir; model çıktısı ihtiyaç kredisi
+  için doğrulanmış bir risk tahmini olarak yorumlanmamalıdır.
+- **Taban oranı:** Kalibre olasılıklar %22,1'lik eğitim temerrüt oranına bağlıdır. Hedef popülasyonun oranı farklıysa olasılıklar
+  sistematik olarak sapar. `decision_support.taban_orani_duzelt` logit uzayında sabit kaydırma (prior shift düzeltmesi) uygular;
+  uygulamada "Gelişmiş" bölümünden bir **senaryo** olarak denenebilir. Türkiye için doğrulanmış bir temerrüt oranı yoktur
+  (TBB takip sayıları tek başına temerrüt oranı değildir), bu nedenle varsayılan düzeltme uygulanmaz.
+- **Kaymanın kapsamı:** Düzeltme yalnızca taban oranını ele alır; özellik dağılımı ve özellik-temerrüt ilişkisinin Türkiye'de de
+  aynı olduğu varsayımı doğrulanamaz. Dış doğrulama için ikinci bir veri seti (ör. German Credit) ile karşılaştırma yapılması planlanır.
+- **Banka modülü:** Model riski bankadan bağımsızdır; bankalar yalnızca yayımlanan şartlar ve referans faiz bakımından ayrışır.
+  Bu nedenle modül "onay şansı" değil, **ön uygunluk ve maliyet karşılaştırması** olarak sunulur.
+- **Zaman doğrulaması:** Veri yalnızca 6 aylık bir dönemi kapsadığı için zamansal (out-of-time) doğrulama yapılamamaktadır.
+
+## Ek özellik denemesi (ablasyon)
+
+Gecikme ve ödeme davranışını zenginleştirmek için altı aday özellik temel 6 özelliğe tek tek eklenmiştir
+(`python src/ozellik_deneyi.py`, sonuçlar: `reports/ozellik_deneyi.md`; eğitim verisinde eşleştirilmiş 5 katlı CV).
+
+- Tam ödenen ay sayısı, asgari ödenen ay sayısı, gecikme şiddeti, son 3 ay gecikmesi ve ödeme/limit oranı pratik bir kazanç
+  sağlamamıştır (ΔROC-AUC en fazla +0.001).
+- Fatura trendi (son ekstre ile 6 ay önceki ekstre farkının limite oranı) 5 katmanın 5'inde faydalıdır, ancak kazanç yalnızca
+  yaklaşık +0.003 ROC-AUC'dir.
+- **Karar:** Üretimdeki model değiştirilmemiştir. Kazanç küçüktür ve fatura trendi kullanıcıdan ek bir bilgi (6 ay önceki ekstre borcu)
+  gerektirir; form sadeliği önceliklidir. Bu sonuç, mevcut gecikme özelliklerinin ilgili bilgiyi zaten taşıdığını gösterir.
