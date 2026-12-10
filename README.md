@@ -70,8 +70,9 @@ Model tahminlerinin anlaşılabilir ve yorumlanabilir olmasını sağlamak amac�
 - SHAP (SHapley Additive exPlanations): yerel açıklama, uygulamada mevcut
 - LIME (Local Interpretable Model-agnostic Explanations): yerel açıklama, uygulamada mevcut
 - Medyan referanslı özellik etkisi ve sabit "ne farklı olsaydı?" senaryoları (hiç gecikme olmasaydı, borç ödenseydi, limit kullanımı yarıya inseydi): mevcut
-- Global özellik önem analizi (SHAP özet grafiği): **planlanıyor**
-- Kısıtlı (gerçekçi/uygulanabilir) karşı-olgusal açıklama araması: **planlanıyor**; şu an yalnızca sabit senaryolar vardır
+- Global özellik önem analizi (SHAP özet grafiği, `reports/global_shap.png`): mevcut, uygulamada "Model hakkında" sekmesinde
+- Kısıtlı (gerçekçi/uygulanabilir) karşı-olgusal arama (`src/oneri.py`): "Nasıl daha iyi bir karar alırım?" önerileri; yalnızca kart borcu ve ödeme oranı değiştirilir, gecikme geçmişi ve yaş sabit tutulur
+- Sade Türkçe açıklama cümleleri (`src/metin.py`) ve "Kendin dene" kaydırıcıları
 
 ### 4. Karar Destek Sistemi
 
@@ -90,7 +91,9 @@ Sistem, Streamlit ile geliştirilmiş bir web arayüzü sunar (`streamlit run ap
 - Kredi kartı ve kredi talebi bilgi formu (örnek sentetik profillerle)
 - Kredi geri ödememe (temerrüt) risk olasılığı ve karar önerisi
 - Bireysel tahmin açıklamaları (SHAP, LIME, medyan referanslı etki)
+- "Nasıl daha iyi bir karar alırım?" önerileri, sade Türkçe açıklama ve "Kendin dene" kaydırıcıları
 - Sabit senaryolarla "ne farklı olsaydı?" analizi
+- "Model hakkında" sekmesi: metrikler, global SHAP, kalibrasyon eğrisi
 - Banka ön uygunluk ve maliyet karşılaştırması (onay tahmini değildir)
 - Toplu tahmin (CSV), maliyet analizi, adalet analizi, Türkiye bağlam görünümü
 - İsteğe bağlı: hedef popülasyon temerrüt oranı senaryosu (taban oranı düzeltmesi)
@@ -195,9 +198,10 @@ streamlit run app/app.py
 - [x] Adillik analizi (`reports/adalet_analizi.md`)
 - [x] Ek özellik ablasyonu (`src/ozellik_deneyi.py`, `reports/ozellik_deneyi.md`)
 - [x] Streamlit uygulamasının geliştirilmesi
-- [ ] Kısıtlı karşı-olgusal açıklama araması (şu an yalnızca sabit senaryolar)
-- [ ] Global SHAP özet grafiği ve model karşılaştırmasında güven aralıkları
-- [ ] Dış doğrulama (ikinci veri seti) ve kalibrasyon analizi
+- [x] Kısıtlı karşı-olgusal açıklama araması (`src/oneri.py`)
+- [x] Global SHAP özet grafiği ve kalibrasyon eğrisi (`src/model_gorselleri.py`)
+- [ ] Model karşılaştırmasında güven aralıkları
+- [ ] Dış doğrulama (ikinci veri seti)
 - [x] Notebook'lar güncel modele göre düzenlendi ve çıktılarıyla kaydedildi
 - [ ] Final raporu ve sunumun hazırlanması
 
@@ -222,5 +226,6 @@ Veri setinden kaynaklanabilecek yanlılıklar, model sınırlılıkları ve adil
 python src/train.py              # modeli eğitir, models/ altına yazar
 streamlit run app/app.py         # uygulamayı başlatır
 python src/adalet_analizi.py     # reports/adalet_analizi.md üretir
+python src/model_gorselleri.py   # global SHAP ve kalibrasyon grafiklerini üretir (reports/)
 python -m unittest discover -s tests
 ```
