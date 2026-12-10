@@ -7,7 +7,7 @@ shap
 lime
 matplotlib
 seaborn
-streamlit
+streamlit>=1.50
 jupyter
 joblib
 imbalanced-learn
