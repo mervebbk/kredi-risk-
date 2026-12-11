@@ -1,0 +1,231 @@
+# Açıklanabilir Yapay Zekâ Tabanlı Kredi Riski Tahmini ve Karar Destek Sistemi
+
+## Proje Hakkında
+
+Bu proje, makine öğrenmesi ve açıklanabilir yapay zekâ (Explainable Artificial Intelligence - XAI) yöntemlerini kullanarak kredi riskini tahmin eden ve model kararlarını açıklayan bir karar destek sistemi geliştirmeyi amaçlamaktadır.
+
+Geliştirilen sistem, kredi başvurusunda bulunan kişilerin geri ödeme durumlarına ilişkin risk olasılığını tahmin eder ve bu tahminin hangi faktörlerden etkilendiğini açıklar.
+
+Tahmin edilen risk olasılıkları, belirlenen risk eşikleri ve maliyet analizi doğrultusunda karar destek mekanizmasına aktarılır.
+
+Projenin temel amacı, kredi risk değerlendirme süreçlerinde tahmin başarısının yanı sıra şeffaflık, yorumlanabilirlik ve güvenilirliği de sağlamaktır.
+
+## Projenin Amaçları
+
+- Kredi geri ödememe riskini tahmin edebilen makine öğrenmesi modelleri geliştirmek.
+- Yorumlanabilir ve gelişmiş makine öğrenmesi algoritmalarını karşılaştırmak.
+- Modellerin performansını uygun değerlendirme metrikleriyle analiz etmek.
+- SHAP ve LIME yöntemleriyle model tahminlerini açıklamak.
+- Bireysel kredi başvurularında risk tahminini etkileyen temel faktörleri belirlemek.
+- Maliyet duyarlı bir karar destek mekanizması oluşturmak.
+- Geliştirilen sistemi kullanıcı dostu bir arayüz üzerinden sunmak.
+
+## Tasarım Gerekçesi: Neden Bu Veri ve Bu Yaklaşım?
+
+**Soru:** Model Tayvan'daki kredi kartı temerrüdünü öğreniyor, banka modülü ise Türkiye'de ihtiyaç kredisi gösteriyor. Bu tutarlı mı?
+
+**Cevap:** Model, bir kişinin *davranışsal* kredi riskini ölçer: kart limitinin ne kadarını kullandığı, borcunun ne kadarını ödediği,
+kaç ay geciktiği. Bu davranışlar para biriminden bağımsız **oranlarla** ifade edildiği için (`src/features.py`) Türkiye'deki bir kullanıcının
+kart bilgileriyle de aynı anlamı taşır. Türkiye'de bireysel kredi bazlı, kamuya açık bir temerrüt veri seti bulunmadığı için
+eğitim verisi olarak lisansı ve kaynağı belgeli UCI veri seti kullanılmıştır (`docs/veri_kaynaklari.md`). Banka modülü ise riski bankaya
+özgü *kamuya açık* şartlarla (yaş, belge, vade, taksit/gelir sınırı, faiz) birleştirir ve **onay tahmini değil, ön değerlendirme** üretir.
+Sınırlılıklar gizlenmez: veri 2005 Tayvan'a aittir, ihtiyaç kredisi için doğrulanmamıştır, olasılıklar %22,1'lik eğitim taban oranına bağlıdır
+(ayrıntı: `docs/model_notlari.md`). Bu nedenle çıktı bir karar değil, **karar destek** önerisidir.
+
+## Kullanılan Yöntemler
+
+### 1. Veri Seti ve Keşifsel Veri Analizi
+
+- Açık kaynaklı kredi risk veri setlerinin incelenmesi (seçilen veri: UCI, `data/raw/`, kaynak ve lisans: `data/raw/README.md`).
+- Veri setinin yapısının ve değişkenlerinin analiz edilmesi.
+- Eksik ve aykırı değerlerin incelenmesi.
+- Keşifsel veri analizi (EDA) gerçekleştirilmesi.
+- Verilerin makine öğrenmesi modellerine uygun şekilde hazırlanması.
+
+### 2. Makine Öğrenmesi Modelleri
+
+Üç algoritma 5 katlı çapraz doğrulama ile karşılaştırılmıştır (`reports/model_karsilastirma.md`):
+
+- Lojistik Regresyon
+- Random Forest
+- XGBoost
+
+Farklar küçüktür (ROC-AUC 0.752 / 0.769 / 0.770). Uygulamada **sigmoid ile kalibre edilmiş Random Forest** kullanılır
+(6 oransal özellik, `python src/train.py`); gerekçe ve karşılaştırmalar `docs/model_notlari.md` içindedir.
+
+Modeller aşağıdaki performans metrikleri üzerinden değerlendirilmiştir:
+
+- ROC-AUC
+- PR-AUC
+- KS İstatistiği
+- Gini Katsayısı
+- Precision ve Recall
+- Karışıklık Matrisi
+- Brier Skoru
+
+### 3. Açıklanabilir Yapay Zekâ (XAI)
+
+Model tahminlerinin anlaşılabilir ve yorumlanabilir olmasını sağlamak amacıyla aşağıdaki yöntemler kullanılır:
+
+- SHAP (SHapley Additive exPlanations): yerel açıklama, uygulamada mevcut
+- LIME (Local Interpretable Model-agnostic Explanations): yerel açıklama, uygulamada mevcut
+- Medyan referanslı özellik etkisi ve sabit "ne farklı olsaydı?" senaryoları (hiç gecikme olmasaydı, borç ödenseydi, limit kullanımı yarıya inseydi): mevcut
+- Global özellik önem analizi (SHAP özet grafiği, `reports/global_shap.png`): mevcut, uygulamada "Model hakkında" sekmesinde
+- Kısıtlı (gerçekçi/uygulanabilir) karşı-olgusal arama (`src/oneri.py`): "Nasıl daha iyi bir karar alırım?" önerileri; yalnızca kart borcu ve ödeme oranı değiştirilir, gecikme geçmişi ve yaş sabit tutulur
+- Sade Türkçe açıklama cümleleri (`src/metin.py`) ve "Kendin dene" kaydırıcıları
+
+### 4. Karar Destek Sistemi
+
+Model tarafından hesaplanan risk olasılıkları, belirlenen eşik değerleri (0.21 / 0.50) ve maliyet analizi doğrultusunda üç farklı karar kategorisine dönüştürülür:
+
+- **Onay:** Düşük riskli başvurular.
+- **Manuel İnceleme:** Orta seviyede risk taşıyan başvurular.
+- **Red:** Yüksek riskli başvurular.
+
+Sistem, verilen kararların arkasındaki temel faktörleri de kullanıcıya açıklar.
+
+### 5. Uygulama Geliştirme
+
+Sistem, Streamlit ile geliştirilmiş bir web arayüzü sunar (`streamlit run app/app.py`). Uygulamadaki özellikler:
+
+- Kredi kartı ve kredi talebi bilgi formu (örnek sentetik profillerle)
+- Kredi geri ödememe (temerrüt) risk olasılığı ve karar önerisi
+- Bireysel tahmin açıklamaları (SHAP, LIME, medyan referanslı etki)
+- "Nasıl daha iyi bir karar alırım?" önerileri, sade Türkçe açıklama ve "Kendin dene" kaydırıcıları
+- Sabit senaryolarla "ne farklı olsaydı?" analizi
+- "Model hakkında" sekmesi: metrikler, global SHAP, kalibrasyon eğrisi
+- Banka ön uygunluk ve maliyet karşılaştırması (onay tahmini değildir)
+- Toplu tahmin (CSV), maliyet analizi, adalet analizi, Türkiye bağlam görünümü
+- İsteğe bağlı: hedef popülasyon temerrüt oranı senaryosu (taban oranı düzeltmesi)
+
+## Kullanılan Teknolojiler
+
+| Kategori | Teknolojiler |
+|---|---|
+| Programlama Dili | Python |
+| Veri İşleme | Pandas, NumPy |
+| Makine Öğrenmesi | Scikit-learn, XGBoost |
+| Açıklanabilir Yapay Zekâ | SHAP, LIME |
+| Veri Görselleştirme | Matplotlib, Streamlit grafikleri |
+| Uygulama Geliştirme | Streamlit |
+| Model Kaydetme | Joblib |
+| Versiyon Kontrolü | Git, GitHub |
+
+## Proje Klasör Yapısı
+
+| Klasör | İçerik |
+|---|---|
+| `app/` | Streamlit arayüzü (`app.py`) |
+| `src/` | Özellik üretimi, eğitim, XAI, karar destek, banka modülü, analizler |
+| `notebooks/` | `01` keşifsel analiz, `02` ön işleme, `03` güncel model; `eski/` ilk modelin arşivi |
+| `data/raw/` | UCI ham veri (kaynak ve lisans: `data/raw/README.md`) |
+| `data/external/` | Türkiye'ye özgü kamuya açık veriler (banka şartları, Findeks, BDDK vade, TBB) |
+| `models/` | Güncel model ve `model_metadata.json` (eşikler, metrikler) |
+| `reports/` | Model karşılaştırması, adalet analizi, özellik ablasyonu |
+| `docs/` | Veri kaynakları, model notları, yol haritası |
+| `tests/` | Birim testleri |
+
+## Veri Seti
+
+UCI Default of Credit Card Clients (Yeh, 2009; Tayvan, 2005; CC BY 4.0). Dosya `data/raw/UCI_Credit_Card.csv` olarak repoda bulunur. Türkiye verisi yalnızca bağlam ve banka kuralları için kullanılır.
+
+Test sonuçları (6.000 kişi, bir kez değerlendirildi): ROC-AUC 0.7652, PR-AUC 0.5509, KS 0.4129, Gini 0.5305, Brier 0.138.
+
+**Önemli sınırlılık:** Model Tayvan'daki *kredi kartı* temerrüdünü öğrenmiştir; banka modülü ise Türkiye'de *ihtiyaç kredisi*
+ön uygunluğunu gösterir. Olasılıklar %22,1'lik eğitim taban oranına bağlıdır. Ayrıntı: `docs/model_notlari.md`.
+
+## Kurulum
+
+Projenin yerel bilgisayarda çalıştırılması için aşağıdaki adımlar izlenebilir.
+
+### 1. Repository'yi klonlama
+
+```bash
+git clone https://github.com/meryembasibuyuk/kredi-risk-.git
+```
+
+### 2. Proje dizinine geçme
+
+```bash
+cd kredi-risk-
+```
+
+### 3. Sanal ortam oluşturma
+
+```bash
+python -m venv venv
+```
+
+### 4. Sanal ortamı etkinleştirme
+
+Windows:
+
+```bash
+venv\Scripts\activate
+```
+
+macOS / Linux:
+
+```bash
+source venv/bin/activate
+```
+
+### 5. Gerekli kütüphaneleri yükleme
+
+```bash
+pip install -r requirements.txt
+```
+
+### 6. Uygulamayı başlatma
+
+Model ve ham veri repoda hazırdır; ek bir adım gerekmez:
+
+```bash
+streamlit run app/app.py
+```
+
+## Proje Geliştirme Durumu
+
+- [x] GitHub repository oluşturulması
+- [x] Python çalışma ortamının hazırlanması
+- [x] Veri setinin seçilmesi ve temin edilmesi (`docs/veri_kaynaklari.md`)
+- [x] Keşifsel veri analizi (`notebooks/01_veri_kesifsel_analiz.ipynb`)
+- [x] Veri ön işleme (`notebooks/02_veri_on_isleme.ipynb`, `src/features.py`)
+- [x] Makine öğrenmesi modellerinin geliştirilmesi (`src/train.py`, `src/model_karsilastirma.py`)
+- [x] Model performanslarının değerlendirilmesi
+- [x] SHAP ve LIME analizleri (`src/xai.py`)
+- [x] Maliyet duyarlı karar destek sisteminin oluşturulması (`src/decision_support.py`)
+- [x] Adillik analizi (`reports/adalet_analizi.md`)
+- [x] Ek özellik ablasyonu (`src/ozellik_deneyi.py`, `reports/ozellik_deneyi.md`)
+- [x] Streamlit uygulamasının geliştirilmesi
+- [x] Kısıtlı karşı-olgusal açıklama araması (`src/oneri.py`)
+- [x] Global SHAP özet grafiği ve kalibrasyon eğrisi (`src/model_gorselleri.py`)
+- [ ] Model karşılaştırmasında güven aralıkları
+- [ ] Dış doğrulama (ikinci veri seti)
+- [x] Notebook'lar güncel modele göre düzenlendi ve çıktılarıyla kaydedildi
+- [ ] Final raporu ve sunumun hazırlanması
+
+## Etik İlkeler ve Sınırlılıklar
+
+Kredi risk tahmini, bireylerin finansal durumlarını etkileyebilecek önemli bir uygulama alanıdır. Bu nedenle model şeffaflığı, adillik ve sorumlu yapay zekâ kullanımı proje kapsamında dikkate alınmıştır.
+
+Proje akademik ve eğitim amaçlı geliştirilmektedir. Üretilen tahminler ve karar önerileri gerçek kredi değerlendirme süreçlerinde doğrudan kullanılmak üzere tasarlanmamıştır.
+
+Veri setinden kaynaklanabilecek yanlılıklar, model sınırlılıkları ve adillik konuları `reports/adalet_analizi.md` ve `docs/model_notlari.md` içinde değerlendirilmiştir.
+
+## Proje Ekibi
+
+- Merve Başıbüyük
+- Meryem Başıbüyük
+
+
+
+## Diğer Komutlar
+
+```bash
+python src/train.py              # modeli eğitir, models/ altına yazar
+streamlit run app/app.py         # uygulamayı başlatır
+python src/adalet_analizi.py     # reports/adalet_analizi.md üretir
+python src/model_gorselleri.py   # global SHAP ve kalibrasyon grafiklerini üretir (reports/)
+python -m unittest discover -s tests
+```
