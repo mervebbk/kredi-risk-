@@ -36,6 +36,12 @@ class UygulamaTest(unittest.TestCase):
         self.assertEqual(len(at.exception), 0, [e.message for e in at.exception])
         self.assertIn('class="yol"', _tum_metin(at))
         self.assertTrue(len(at.download_button) > 0)
+        self.assertIn("Onay takvimi", " ".join(e.label for e in at.expander))
+
+    def test_veri_kaynaklari_sekmesi(self):
+        at = AppTest.from_file(APP, default_timeout=180).run()
+        self.assertEqual(len(at.exception), 0, [e.message for e in at.exception])
+        self.assertIn("doi:10.24432/C55S3H", _tum_metin(at))
 
 
 if __name__ == "__main__":

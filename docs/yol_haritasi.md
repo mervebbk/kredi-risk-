@@ -7,3 +7,4 @@
 5. "Nasıl onay alırım?" karşı-olgusal öneriler, what-if kaydırıcıları, Türkçe sade SHAP açıklaması
 6. Türk örnek profillerle test (`data/external/ornek_profiller.csv`), adillik ve etik analizi
 7. Final raporu ve sunum
+8. Veri doğrulama (`src/veri_dogrulama.py`, uygulamada "Veri kaynakları" sekmesi) ve onay takvimi (`src/takvim.py`) - yapıldı

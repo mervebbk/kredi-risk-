@@ -17,6 +17,8 @@ from decision_support import (EGITIM_TEMERRUT_ORANI, MODEL_YOLU, karar_ver, meta
 from features import OZELLIK_SIRASI, kullanici_ozellikleri, oransal_ozellikler  # noqa: E402
 from metin import aciklama_metni  # noqa: E402
 from oneri import hedef_bolge_esigi, onay_yollari  # noqa: E402
+from takvim import ilk_onay_ayi, onay_takvimi  # noqa: E402
+from veri_dogrulama import tum_kontroller  # noqa: E402
 
 st.set_page_config(page_title="Kredi Riski Tahmin Sistemi", page_icon="🏦", layout="wide")
 
@@ -110,9 +112,9 @@ def risk_karti(risk: float, karar: str):
         unsafe_allow_html=True)
 
 
-t1, t2, t3, t4, t5, t6, t7 = st.tabs(
+t1, t2, t3, t4, t5, t6, t7, t8 = st.tabs(
     ["📝 Başvuru", "🏛️ Banka karşılaştırması", "📂 Toplu tahmin", "🔍 Model hakkında",
-     "💰 Maliyet analizi", "⚖️ Adalet analizi", "🇹🇷 Türkiye görünümü"])
+     "💰 Maliyet analizi", "⚖️ Adalet analizi", "🇹🇷 Türkiye görünümü", "📚 Veri kaynakları"])
 
 # ------------------------------------------------------------------ Başvuru
 with t1:
@@ -170,7 +172,7 @@ with t1:
         risk = taban_orani_duzelt(ham_risk, EGITIM_TEMERRUT_ORANI, hedef_oran / 100) if uyarlandi else ham_risk
         st.session_state["s"] = dict(
             girdi=girdi, risk=risk, uyarlandi=uyarlandi, hedef_oran=hedef_oran, kart_limiti=kart_limiti,
-            ort_borc=ort_borc, yas=yas, aylik_gelir=aylik_gelir, istenen_tutar=istenen_tutar, vade=vade,
+            ort_borc=ort_borc, ort_odeme=ort_odeme, yas=yas, aylik_gelir=aylik_gelir, istenen_tutar=istenen_tutar, vade=vade,
             mevcut_borc=mevcut_borc, gelir_belgesi=gelir_belgesi, findeks=findeks)
 
     s = st.session_state.get("s")
@@ -217,6 +219,30 @@ with t1:
                     "Bunun nedeni büyük olasılıkla gecikme geçmişidir; o bugün değiştirilemez, ancak gecikmesiz geçen her yeni ay "
                     "riskinizi zamanla düşürür.")
             st.caption("Bu öneriler modelin tahminine dayanan senaryolardır; bir bankanın onay vereceğini garanti etmez.")
+
+            # --- Onay takvimi
+            with st.expander("📅 Onay takvimi: gecikmesiz ilerlersem kaç ayda Onayla bölgesine girerim?"):
+                max_azaltma = max(500, int(s["ort_borc"]))
+                aylik_azaltma = st.slider("Her ay kart borcundan düşeceğim tutar (TL)", 0, max_azaltma,
+                                          min(3000, max_azaltma), 500)
+                takvim = onay_takvimi(model, s["kart_limiti"], s["ort_borc"], s["ort_odeme"],
+                                      int(girdi["gecikme_sayisi"].iloc[0]), int(girdi["en_uzun_gecikme"].iloc[0]),
+                                      s["yas"], aylik_azaltma, ESIK_ONAY, ESIK_RED, duzelt=duzelt,
+                                      son_ay_gecikme=int(girdi["son_ay_gecikme"].iloc[0]))
+                ay = ilk_onay_ayi(takvim)
+                if ay is None:
+                    st.warning("12 ay içinde bu planla Onayla bölgesine ulaşılamıyor; borç azaltma tutarını artırmayı deneyin.")
+                else:
+                    st.success(f"Bu planla yaklaşık **{ay}. ayda** Onayla bölgesine girersiniz (tahmin).")
+                st.line_chart(takvim.set_index("ay")[["risk"]].assign(onay_esigi=ESIK_ONAY))
+                gosterim = takvim.assign(risk=(takvim["risk"] * 100).round(1), borc_tl=takvim["borc_tl"].round(0),
+                                         limit_kullanimi=(takvim["limit_kullanimi"] * 100).round(0))
+                st.dataframe(gosterim.rename(columns={"ay": "Ay", "borc_tl": "Kart borcu (TL)", "limit_kullanimi": "Limit kullanımı (%)",
+                                                      "gecikme_sayisi": "Pencerede gecikmeli ay", "risk": "Risk (%)", "karar": "Karar"}),
+                             hide_index=True)
+                st.caption("Varsayımlar: yeni harcama ve yeni gecikme yok; mevcut gecikmelerin en yakın aylarda olduğu "
+                           "(en kötümser durum) kabul edilir ve 6 aylık pencereden çıktıkça etkisi kalkar; kart borcu limitin "
+                           "%5'inin altına indirilmez. Bir bankanın onay vereceğini garanti etmez.")
 
         # --- Kendin dene
         with st.expander("🎚️ Kendin dene: borç ve ödeme değişirse risk nasıl değişir?"):
@@ -397,3 +423,17 @@ with t7:
     st.line_chart(tbb.set_index("donem")[["kredi_karti_takip_kisi", "bireysel_kredi_takip_kisi"]])
     st.caption("TBB Risk Merkezi verileri, haber sitesi (alomaliye.com) aktarımıyla. Yalnızca bağlam içindir; "
                "model bu verilerle eğitilmemiştir ve tahmini değiştirmez.")
+
+# ------------------------------------------------------------------ Veri kaynakları
+with t8:
+    st.subheader("Veri kaynakları ve otomatik doğrulama")
+    st.markdown(
+        "**Model eğitim verisi:** Yeh, I. (2009). *Default of Credit Card Clients*. UCI Machine Learning Repository, "
+        "[doi:10.24432/C55S3H](https://doi.org/10.24432/C55S3H). Tayvan, 2005; lisans CC BY 4.0. "
+        "Türkiye verisi değildir; Türkiye bağlamı oransal özellikler ve kamuya açık kaynaklarla kurulmuştur.")
+    kontroller = tum_kontroller()
+    simge = {"ok": "✅", "uyari": "⚠️", "hata": "❌"}
+    st.dataframe(pd.DataFrame([{"Durum": simge[k.durum], "Kontrol": k.ad, "Ayrıntı": k.ayrinti} for k in kontroller]),
+                 hide_index=True)
+    st.caption("Kontroller uygulama her açıldığında çalışır. ⚠️ = kullanılabilir ama doğrulanması gereken kaynak "
+               "(ikincil site, eski tarih vb.). Ayrıntı: docs/veri_kaynaklari.md")

@@ -46,3 +46,9 @@ Ham veri değiştirilmez. İşlenmiş veriler `data/processed/` altına yazılı
 - Referans faizler ikincil bir siteden alınmıştır (Kasım-Aralık 2026), aylık varsayılmıştır ve günlük değişir.
 - Yapı Kredi için kaynak sayfada kural metni okunamadı, Garanti BBVA için faiz alınamadı; eksik faiz yerine diğer bankaların ortancası kullanılır ve ekranda belirtilir.
 - Şekerbank, Fibabanka, Anadolubank, Alternatif Bank ve katılım bankaları henüz eklenmedi.
+
+## 6. Otomatik doğrulama
+
+`python src/veri_dogrulama.py` ham verinin SHA-256 özetini, boyutunu ve temerrüt oranını; dış CSV'lerin kaynak URL,
+tarih ve tutarlılığını kontrol eder. Aynı kontroller uygulamanın "Veri kaynakları" sekmesinde de görünür.
+Faiz tarihi 30 günden eskiyse uyarı verir.
