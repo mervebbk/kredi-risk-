@@ -7,7 +7,7 @@ EGITIM_TEMERRUT_ORANI = 0.221
 
 KOK = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 _KOK_DIZIN = KOK
-MODEL_YOLU = os.path.join(KOK, "models", "model.joblib")
+MODEL_YOLU = os.path.join(KOK, "models", "kredi_risk_modeli_oransal.pkl")
 META_YOLU = os.path.join(KOK, "models", "model_metadata.json")
 
 
