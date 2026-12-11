@@ -23,13 +23,10 @@ class BankMatchingTest(unittest.TestCase):
         self.assertAlmostEqual(bm.taksit_hesapla(12000, 0, 12), 1000.0)
         # anüite: taksit * vade > anapara
         self.assertGreater(bm.taksit_hesapla(50000, 3.5, 24) * 24, 50000)
-<<<<<<< HEAD
         with self.assertRaises(ValueError):
             bm.taksit_hesapla(-1000, 3.5, 12)
         with self.assertRaises(ValueError):
             bm.taksit_hesapla(10000, -1.0, 12)
-=======
->>>>>>> ae380dd140a6d30c1531c4cf697db5aeac09bca4
 
     def test_azami_tutar_taksitle_tutarli(self):
         t = bm.azami_tutar(5000, 3.5, 24, self.vt)
@@ -49,7 +46,6 @@ class BankMatchingTest(unittest.TestCase):
             s = bm.degerlendir(0.1, karar, 30, 100000, 20000, 12, bankalar=self.bankalar, vade_tablosu=self.vt)
             self.assertTrue(all(x.ihtimal == beklenen for x in s), karar)
 
-<<<<<<< HEAD
     def test_tanimsiz_karar_guvenli_donus(self):
         s = bm.degerlendir(0.1, "Bilinmeyen", 30, 100000, 20000, 12, bankalar=self.bankalar, vade_tablosu=self.vt)
         self.assertTrue(all(x.ihtimal == "Orta" for x in s))
@@ -59,8 +55,6 @@ class BankMatchingTest(unittest.TestCase):
         self.assertTrue(all(x.ihtimal == "Düşük" for x in s))
         self.assertTrue(all(x.azami_tutar_tl == 0 for x in s))
 
-=======
->>>>>>> ae380dd140a6d30c1531c4cf697db5aeac09bca4
     def test_yuksek_taksit_yuku_ihtimali_dusurur(self):
         s = bm.degerlendir(0.05, "Onayla", 30, 20000, 200000, 24, bankalar=self.bankalar, vade_tablosu=self.vt)
         self.assertTrue(all(x.ihtimal == "Düşük" for x in s))
@@ -83,15 +77,8 @@ class BankMatchingTest(unittest.TestCase):
         self.assertEqual(bm.findeks_bandi(900), "Kritik")
         self.assertEqual(bm.findeks_bandi(1800), "Prestijli")
         self.assertIsNone(bm.findeks_bandi(None))
-<<<<<<< HEAD
         self.assertIsNone(bm.findeks_bandi(-5))
 
 
 if __name__ == "__main__":
     unittest.main()
-=======
-
-
-if __name__ == "__main__":
-    unittest.main()
->>>>>>> ae380dd140a6d30c1531c4cf697db5aeac09bca4
