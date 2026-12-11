@@ -1,0 +1,51 @@
+{
+  "model": "CalibratedClassifierCV(RandomForest, isotonic, cv=3)",
+  "kalibrasyon_yontemi": "isotonic",
+  "oof_kalibrasyon_brier": {
+    "sigmoid": 0.1358,
+    "isotonic": 0.1353
+  },
+  "ozellikler": [
+    "limit_kullanim_orani",
+    "odeme_orani",
+    "gecikme_sayisi",
+    "en_uzun_gecikme",
+    "son_ay_gecikme",
+    "AGE"
+  ],
+  "esik_onay": 0.2,
+  "esik_red": 0.5,
+  "maliyetler": {
+    "yanlis_onay": 5,
+    "yanlis_ret": 1
+  },
+  "esik_secimi": "Egitim verisinde 5 katli capraz dogrulama (out-of-fold) olasiliklariyla",
+  "test_metrikleri": {
+    "roc_auc": 0.7642,
+    "pr_auc": 0.5448,
+    "ks": 0.4083,
+    "gini": 0.5283,
+    "brier": 0.1372,
+    "precision_esik_0.2": 0.4338,
+    "recall_esik_0.2": 0.63,
+    "yanlis_onay_fn": 491,
+    "yanlis_ret_fp": 1091
+  },
+  "test_karar_bolgeleri": {
+    "Manuel İnceleme": {
+      "pay": 0.194,
+      "temerrut_orani": 0.291
+    },
+    "Onayla": {
+      "pay": 0.679,
+      "temerrut_orani": 0.121
+    },
+    "Reddet": {
+      "pay": 0.127,
+      "temerrut_orani": 0.652
+    }
+  },
+  "veri": "UCI Default of Credit Card Clients (Yeh, 2009), CC BY 4.0, Tayvan 2005",
+  "egitim_tarihi": "2026-12-12",
+  "sklearn_surumu": "1.9.1"
+}
