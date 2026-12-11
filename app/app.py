@@ -17,7 +17,7 @@ from decision_support import (EGITIM_TEMERRUT_ORANI, MODEL_YOLU, karar_ver, meta
 from features import OZELLIK_SIRASI, kullanici_ozellikleri, oransal_ozellikler  # noqa: E402
 from metin import aciklama_metni  # noqa: E402
 from oneri import hedef_bolge_esigi, onay_yollari  # noqa: E402
-from takvim import ilk_onay_ayi, onay_takvimi  # noqa: E402
+from takvim import bekleme_karsilastirmasi, ilk_onay_ayi, onay_takvimi  # noqa: E402
 from veri_dogrulama import tum_kontroller  # noqa: E402
 
 st.set_page_config(page_title="Kredi Riski Tahmin Sistemi", page_icon="🏦", layout="wide")
@@ -234,6 +234,19 @@ with t1:
                     st.warning("12 ay içinde bu planla Onayla bölgesine ulaşılamıyor; borç azaltma tutarını artırmayı deneyin.")
                 else:
                     st.success(f"Bu planla yaklaşık **{ay}. ayda** Onayla bölgesine girersiniz (tahmin).")
+                    if ay > 0:
+                        satir = takvim[takvim["ay"] == ay].iloc[0]
+                        ortak = dict(yas=int(s["yas"]), aylik_gelir=float(s["aylik_gelir"]),
+                                     istenen_tutar=float(s["istenen_tutar"]), vade_ay=int(s["vade"]),
+                                     mevcut_aylik_borc_odemesi=float(s["mevcut_borc"]),
+                                     gelir_belgesi_var=s["gelir_belgesi"],
+                                     findeks_notu=int(s["findeks"]) if s["findeks"] > 0 else None)
+                        bugun_b = bank_matching.degerlendir(risk_olasiligi=risk, karar=karar, **ortak)
+                        sonra_b = bank_matching.degerlendir(risk_olasiligi=float(satir["risk"]), karar=satir["karar"], **ortak)
+                        st.markdown(f"**Şimdi mi başvurayım, {ay} ay mı bekleyeyim?** Aynı kredi talebiyle bankalara göre ön uygunluk:")
+                        st.dataframe(bekleme_karsilastirmasi(bugun_b, sonra_b), hide_index=True)
+                        st.caption("Gelir, taksit yükü ve talep aynı kabul edilir; yalnızca model riski değişir. Bekleme "
+                                   "süresince faizlerin değişebileceğini unutmayın.")
                 st.line_chart(takvim.set_index("ay")[["risk"]].assign(onay_esigi=ESIK_ONAY))
                 gosterim = takvim.assign(risk=(takvim["risk"] * 100).round(1), borc_tl=takvim["borc_tl"].round(0),
                                          limit_kullanimi=(takvim["limit_kullanimi"] * 100).round(0))

@@ -52,3 +52,22 @@ def ilk_onay_ayi(takvim: pd.DataFrame) -> int | None:
     """Karar ilk kez 'Onayla' olan ay (zaten onaylıysa 0); hiç olmazsa None."""
     uygun = takvim.loc[takvim["karar"] == "Onayla", "ay"]
     return int(uygun.iloc[0]) if len(uygun) else None
+
+
+def bekleme_karsilastirmasi(bugun, sonra) -> pd.DataFrame:
+    """Bankaların `degerlendir` sonuçlarını (bugün ve bekledikten sonra) yan yana koyar.
+
+    Tablo, "şimdi mi başvurayım, beklemeli miyim?" sorusu içindir. Gelir, taksit yükü ve istenen kredi
+    aynı kabul edilir; yalnızca model riski (dolayısıyla karar) takvime göre değişir.
+    """
+    sonra_by = {r.banka: r for r in sonra}
+    satirlar = []
+    for r in bugun:
+        s = sonra_by[r.banka]
+        satirlar.append({"Banka": r.banka, "Bugün": r.ihtimal, "Bekledikten sonra": s.ihtimal,
+                         "İyileşti": s.ihtimal != r.ihtimal and _SIRA[s.ihtimal] < _SIRA[r.ihtimal],
+                         "Aylık taksit (TL)": s.taksit_tl})
+    return pd.DataFrame(satirlar)
+
+
+_SIRA = {"Yüksek": 0, "Orta": 1, "Düşük": 2, "Uygun değil": 3}

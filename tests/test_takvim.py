@@ -51,5 +51,19 @@ class TakvimTest(unittest.TestCase):
         self.assertIsNone(ilk_onay_ayi(t))
 
 
+
+class BeklemeTest(unittest.TestCase):
+    def test_bekleyince_ihtimal_iyilesir(self):
+        import bank_matching
+        ortak = dict(yas=32, aylik_gelir=45000, istenen_tutar=50000, vade_ay=24)
+        bugun = bank_matching.degerlendir(0.26, "Manuel İnceleme", **ortak)
+        sonra = bank_matching.degerlendir(0.12, "Onayla", **ortak)
+        from takvim import bekleme_karsilastirmasi
+        t = bekleme_karsilastirmasi(bugun, sonra)
+        self.assertEqual(len(t), len(bugun))
+        self.assertTrue(t["İyileşti"].any())
+        self.assertTrue((t.loc[t["İyileşti"], "Bekledikten sonra"] == "Yüksek").all())
+
+
 if __name__ == "__main__":
     unittest.main()
