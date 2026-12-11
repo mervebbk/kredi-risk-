@@ -74,13 +74,15 @@ def findeks_kontrol(dizin: str = DIS) -> list[Kontrol]:
     df = pd.read_csv(os.path.join(dizin, "findeks_bantlari.csv")).sort_values("min_not")
     sonuc = []
     bosluk = (df["min_not"].iloc[1:].to_numpy() != df["max_not"].iloc[:-1].to_numpy() + 1).any()
-    kapsam = df["min_not"].iloc[0] == 1 and df["max_not"].iloc[-1] == 1900
-    sonuc.append(_ok(f"{ad}: kapsam", "1-1900 arası boşluksuz ve çakışmasız.") if (kapsam and not bosluk)
-                 else _hata(f"{ad}: kapsam", "Bantlar 1-1900 aralığını boşluksuz kapatmıyor."))
+    kapsam = df["min_not"].iloc[0] == 0 and df["max_not"].iloc[-1] == 1900
+    sonuc.append(_ok(f"{ad}: kapsam", "0-1900 arası boşluksuz ve çakışmasız (Findeks sayfasındaki aralıkla aynı).") if (kapsam and not bosluk)
+                 else _hata(f"{ad}: kapsam", "Bantlar 0-1900 aralığını boşluksuz kapatmıyor."))
     eksik = df["kaynak"].isna().sum() + df["erisim_tarihi"].isna().sum()
     sonuc.append(_ok(f"{ad}: kaynak", "Her satırda URL ve erişim tarihi var.") if eksik == 0
                  else _hata(f"{ad}: kaynak", f"{eksik} hücrede kaynak/tarih eksik."))
-    sonuc.append(_uyari(f"{ad}: kaynak türü", "İkincil kaynak (karşılaştırma sitesi); Findeks'in resmi sayfasıyla doğrulanmalı."))
+    resmi = df["kaynak"].astype(str).str.contains("findeks.com").all()
+    sonuc.append(_ok(f"{ad}: kaynak türü", "Bant aralıkları Findeks'in resmi ürün sayfasından alındı.") if resmi
+                 else _uyari(f"{ad}: kaynak türü", "İkincil kaynak; Findeks'in resmi sayfasıyla doğrulanmalı."))
     return sonuc
 
 
@@ -92,7 +94,9 @@ def bddk_kontrol(dizin: str = DIS) -> list[Kontrol]:
     azalan = df["azami_vade_ay"].is_monotonic_decreasing
     sonuc.append(_ok(f"{ad}: tutarlılık", "Tutar kademeleri bitişik; tutar arttıkça vade azalıyor.") if (bitisik and azalan)
                  else _hata(f"{ad}: tutarlılık", "Kademeler çakışıyor/boşluk var ya da vade tutarla birlikte artıyor."))
-    sonuc.append(_uyari(f"{ad}: teyit", "Bankaların sayfalarından alındı; BDDK'nın resmi karar metniyle teyit edilmeli."))
+    resmi = df["kaynak"].astype(str).str.contains("bddk.org.tr").all()
+    sonuc.append(_ok(f"{ad}: kaynak türü", "Kademeler BDDK'nın 13.02.2025 tarihli 11152 sayılı kararından alındı (resmi).") if resmi
+                 else _uyari(f"{ad}: teyit", "Bankaların sayfalarından alındı; BDDK'nın resmi karar metniyle teyit edilmeli."))
     return sonuc
 
 

@@ -23,10 +23,10 @@ bireysel kredi kararlarını doğrudan temsil etmez. Türkiye uyarlaması oransa
 
 | Kaynak | Kullanım | Durum |
 |---|---|---|
-| Findeks kredi notu bantları (1-1900) | `data/external/findeks_bantlari.csv` | Eklendi |
+| Findeks kredi notu bantları (0-1900) | `data/external/findeks_bantlari.csv` | Eklendi; bant aralıkları Findeks'in resmi sayfasıyla (findeks.com/urunler/findeks-kredi-notu) doğrulandı (12 Aralık 2026). Bant başına "risk düzeyi" etiketleri bizim özetimizdir |
 | TCMB EVDS faiz istatistikleri | Ortalama kredi faizi (API anahtarı gerekir) | Yapılacak, seri kodu doğrulanmalı |
 | BDDK kararları (bddk.org.tr) | Yasal sınırlar (kart limiti / gelir vb.) | Yapılacak, resmi siteden teyit edilmeli |
-| BDDK vade kademeleri | `data/external/bddk_vade_kurallari.csv` | Eklendi (BDDK 13.02.2025 tarihli, 11152 sayılı karar; 8 Aralık 2026'da ikincil kaynaklarla karşılaştırıldı, resmi metinle teyit edilmeli) |
+| BDDK vade kademeleri | `data/external/bddk_vade_kurallari.csv` | BDDK resmi sitesindeki 13.02.2025 tarihli, 11152 sayılı Kurul Kararı ile doğrulandı (12 Aralık 2026). Karar metninde yürürlük tarihi yok. 2026 için daha yeni bir değişiklik bulunamadı, ancak BDDK'nın tüm karar listesi okunamadı |
 | Banka kriterleri ve referans faiz | `data/external/banka_kriterleri.csv` | 13 banka eklendi; resmi site veya ikincil kaynak, her satırda URL ve tarih |
 
 ## 3. Sentetik / örnek veri
