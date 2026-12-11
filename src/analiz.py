@@ -2,7 +2,7 @@ import os
 import numpy as np
 import pandas as pd
 from decision_support import KOK, karar_ver, meta_yukle
-from features import oransal_ozellikler
+from features import OZELLIK_SIRASI
 
 HEDEF = "default.payment.next.month"
 def senaryolar(model, girdi_df):
@@ -11,7 +11,7 @@ def senaryolar(model, girdi_df):
     esik_onay = meta["esik_onay"]
     esik_red = meta["esik_red"]
 
-    baz_x = oransal_ozellikler(girdi_df)
+    baz_x = girdi_df[OZELLIK_SIRASI]
     baz_risk = float(model.predict_proba(baz_x)[0, 1])
     baz_karar = karar_ver(baz_risk, esik_onay, esik_red)
 
@@ -26,19 +26,17 @@ def senaryolar(model, girdi_df):
 
     # 2. Kart borcunu %50 azaltma
     s2 = girdi_df.copy()
-    if "ort_borc" in s2.columns:
-        s2["ort_borc"] = s2["ort_borc"] * 0.5
+    s2["limit_kullanim_orani"] = s2["limit_kullanim_orani"] * 0.5
     adaylar.append(("Ortalama borç yarıya inse", s2))
 
     # 3. Ödeme tutarını %50 artırma
     s3 = girdi_df.copy()
-    if "ort_odeme" in s3.columns:
-        s3["ort_odeme"] = s3["ort_odeme"] * 1.5
+    s3["odeme_orani"] = (s3["odeme_orani"] * 1.5).clip(upper=1.0)
     adaylar.append(("Aylık ödeme %50 artsa", s3))
 
     satirlar = []
     for etiket, df_s in adaylar:
-        x_s = oransal_ozellikler(df_s)
+        x_s = df_s[OZELLIK_SIRASI]
         p_s = float(model.predict_proba(x_s)[0, 1])
         k_s = karar_ver(p_s, esik_onay, esik_red)
         fark_puan = (p_s - baz_risk) * 100
@@ -51,6 +49,22 @@ def senaryolar(model, girdi_df):
         })
 
     return pd.DataFrame(satirlar)
+def aciklama(model, girdi_df, referans):
+    """Medyan referanslı etki: her özellik tipik (medyan) değere çekilirse risk ne kadar değişir.
+
+    Dönen seri: özellik -> olasılığa katkı (0-1 ölçeğinde; pozitif = riski artırır).
+    """
+    x = girdi_df[OZELLIK_SIRASI].iloc[[0]].reset_index(drop=True)
+    medyan = referans[OZELLIK_SIRASI].median()
+    baz = float(model.predict_proba(x)[0, 1])
+    etki = {}
+    for ad in OZELLIK_SIRASI:
+        x_med = x.copy()
+        x_med[ad] = medyan[ad]
+        etki[ad] = baz - float(model.predict_proba(x_med)[0, 1])
+    return pd.Series(etki, name="Medyan referanslı etki")
+
+
 def test_verisi():
     """Train/test ayrımındaki %20 test alt kümesini döndürür."""
     from sklearn.model_selection import train_test_split

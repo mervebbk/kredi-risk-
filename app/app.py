@@ -386,7 +386,7 @@ with t5:
 with t6:
     esik = st.slider("Karar eşiği", 0.05, 0.80, float(ESIK_ONAY), 0.01)
     tablo_adalet, ozet = analiz.adalet(df_test, p_test, esik)
-    st.dataframe(ozet, hide_index=True)
+    st.info(ozet)
     st.dataframe(tablo_adalet, hide_index=True)
     st.caption("Modelin girdileri arasında yaş vardır; cinsiyet, eğitim ve medeni durum yoktur.")
 

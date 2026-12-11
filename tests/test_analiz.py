@@ -11,9 +11,9 @@ import analiz  # noqa: E402
 class AdaletTest(unittest.TestCase):
     def test_herkes_onaylanirsa(self):
         df = analiz.test_verisi()
-        tablo, ozet = analiz.adalet(df, np.zeros(len(df)), 0.21)
-        self.assertTrue((tablo["Onay oranı"] == 1).all())
-        self.assertTrue((ozet["FPR farkı"] == 0).all())
+        tablo, ozet = analiz.adalet(df, np.full(len(df), 0.01), 0.21)
+        self.assertTrue((tablo["onay_orani"] == 1).all())
+        self.assertIn("0.0 puan", ozet)
 
 
 if __name__ == "__main__":

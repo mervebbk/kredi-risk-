@@ -26,7 +26,7 @@ class UygulamaTest(unittest.TestCase):
             self.assertEqual(len(at.exception), 0, [e.message for e in at.exception])
             metin = _tum_metin(at)
             self.assertIn("Karar önerisi", metin)
-            self.assertIn("etkenler", metin)
+            self.assertTrue("Riskinizi en çok" in metin or "Hiçbir bilgi sizin riskinizi" in metin)
 
     def test_orta_riskli_profilde_onay_yolu_gosterilir(self):
         at = AppTest.from_file(APP, default_timeout=180).run()
