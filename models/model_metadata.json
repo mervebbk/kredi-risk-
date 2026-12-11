@@ -1,10 +1,14 @@
 {
+<<<<<<< HEAD
   "model": "CalibratedClassifierCV(RandomForest, isotonic, cv=3)",
   "kalibrasyon_yontemi": "isotonic",
   "oof_kalibrasyon_brier": {
     "sigmoid": 0.1358,
     "isotonic": 0.1353
   },
+=======
+  "model": "CalibratedClassifierCV(RandomForest, sigmoid, cv=3)",
+>>>>>>> ae380dd140a6d30c1531c4cf697db5aeac09bca4
   "ozellikler": [
     "limit_kullanim_orani",
     "odeme_orani",
@@ -13,7 +17,11 @@
     "son_ay_gecikme",
     "AGE"
   ],
+<<<<<<< HEAD
   "esik_onay": 0.2,
+=======
+  "esik_onay": 0.21,
+>>>>>>> ae380dd140a6d30c1531c4cf697db5aeac09bca4
   "esik_red": 0.5,
   "maliyetler": {
     "yanlis_onay": 5,
@@ -21,6 +29,7 @@
   },
   "esik_secimi": "Egitim verisinde 5 katli capraz dogrulama (out-of-fold) olasiliklariyla",
   "test_metrikleri": {
+<<<<<<< HEAD
     "roc_auc": 0.7642,
     "pr_auc": 0.5448,
     "ks": 0.4083,
@@ -47,5 +56,33 @@
   },
   "veri": "UCI Default of Credit Card Clients (Yeh, 2009), CC BY 4.0, Tayvan 2005",
   "egitim_tarihi": "2026-12-12",
+=======
+    "roc_auc": 0.7652,
+    "pr_auc": 0.5509,
+    "ks": 0.4129,
+    "gini": 0.5305,
+    "brier": 0.138,
+    "precision_esik_0.21": 0.4284,
+    "recall_esik_0.21": 0.6383,
+    "yanlis_onay_fn": 480,
+    "yanlis_ret_fp": 1130
+  },
+  "test_karar_bolgeleri": {
+    "Manuel İnceleme": {
+      "pay": 0.198,
+      "temerrut_orani": 0.283
+    },
+    "Onayla": {
+      "pay": 0.67,
+      "temerrut_orani": 0.119
+    },
+    "Reddet": {
+      "pay": 0.132,
+      "temerrut_orani": 0.648
+    }
+  },
+  "veri": "UCI Default of Credit Card Clients (Yeh, 2009), CC BY 4.0, Tayvan 2005",
+  "egitim_tarihi": "2026-12-08",
+>>>>>>> ae380dd140a6d30c1531c4cf697db5aeac09bca4
   "sklearn_surumu": "1.9.1"
 }

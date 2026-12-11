@@ -2,6 +2,7 @@ import os
 import sys
 import unittest
 
+<<<<<<< HEAD
 import pandas as pd
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
@@ -9,6 +10,11 @@ from decision_support import (EGITIM_TEMERRUT_ORANI, karar_detayi_olustur, karar
                               taban_orani_duzelt)
 from features import kullanici_ozellikleri  # noqa: E402
 from xai import etken_ozeti  # noqa: E402
+=======
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
+from decision_support import EGITIM_TEMERRUT_ORANI, karar_ver, taban_orani_duzelt  # noqa: E402
+from features import kullanici_ozellikleri  # noqa: E402
+>>>>>>> ae380dd140a6d30c1531c4cf697db5aeac09bca4
 
 
 class TemelTest(unittest.TestCase):
@@ -17,6 +23,7 @@ class TemelTest(unittest.TestCase):
         self.assertEqual(karar_ver(0.21, 0.21, 0.5), "Manuel İnceleme")
         self.assertEqual(karar_ver(0.50, 0.21, 0.5), "Reddet")
 
+<<<<<<< HEAD
     def test_karar_gecersiz_girdiler(self):
         with self.assertRaises(ValueError):
             karar_ver(-0.1, 0.21, 0.5)
@@ -31,6 +38,8 @@ class TemelTest(unittest.TestCase):
         self.assertEqual(detay.uyarlanmis_taban_orani, 0.15)
         self.assertIn("%30.0", detay.gerekce)
 
+=======
+>>>>>>> ae380dd140a6d30c1531c4cf697db5aeac09bca4
     def test_oranlar(self):
         x = kullanici_ozellikleri(1000, 500, 900, 0, 0, 0, 30).iloc[0]
         self.assertEqual(x["limit_kullanim_orani"], 0.5)
@@ -44,6 +53,7 @@ class TemelTest(unittest.TestCase):
         self.assertGreater(taban_orani_duzelt(0.3, hedef_oran=0.40), 0.3)
         # hedef = kaynak oran, p = kaynak oran ise p = hedef oran cikmali
         self.assertAlmostEqual(taban_orani_duzelt(EGITIM_TEMERRUT_ORANI, hedef_oran=0.10), 0.10)
+<<<<<<< HEAD
         # 0 ve 1 sinir degerleri korunur
         self.assertEqual(taban_orani_duzelt(0.0, hedef_oran=0.10), 0.0)
         self.assertEqual(taban_orani_duzelt(1.0, hedef_oran=0.10), 1.0)
@@ -65,3 +75,11 @@ class TemelTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+=======
+        with self.assertRaises(ValueError):
+            taban_orani_duzelt(0.3, hedef_oran=1.5)
+
+
+if __name__ == "__main__":
+    unittest.main()
+>>>>>>> ae380dd140a6d30c1531c4cf697db5aeac09bca4
