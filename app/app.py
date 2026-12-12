@@ -238,6 +238,10 @@ with t1:
 
         with st.expander("🔬 Teknik detay: SHAP, LIME ve medyan referanslı etki"):
             st.caption("Pozitif değer: bu bilgi, tipik müşteriye göre riski artırıyor.")
+            ozet_etken = xai.etken_ozeti(etki)
+            st.markdown("**Başlıca etkenler (açıklama yöntemine göre, olasılık katkısı):** riski artıran → "
+                        + (", ".join(ozet_etken["riski_artiran"]) or "yok")
+                        + "; riski azaltan → " + (", ".join(ozet_etken["riski_azaltan"]) or "yok"))
             g1, g2, g3 = st.columns(3)
             with g1:
                 st.markdown("**SHAP**")

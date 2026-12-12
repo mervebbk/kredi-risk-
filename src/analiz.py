@@ -1,118 +1,109 @@
-import os
+"""Test verisi, medyan referanslı açıklama, sabit senaryolar ve adalet analizi."""
+from __future__ import annotations
+
 import numpy as np
 import pandas as pd
-from decision_support import KOK, karar_ver, meta_yukle
-from features import oransal_ozellikler
+
+from decision_support import karar_ver, ham_veri_yolu, meta_yukle
 
 HEDEF = "default.payment.next.month"
-def senaryolar(model, girdi_df):
-    """Mevcut girdide tekil iyileştirmeler yapıldığında risk ve kararın nasıl değişeceğini döndürür."""
-    meta = meta_yukle()
-    esik_onay = meta["esik_onay"]
-    esik_red = meta["esik_red"]
+MIN_GRUP = 100  # özet tabloda bundan küçük gruplar dışarıda bırakılır
 
-    baz_x = oransal_ozellikler(girdi_df)
-    baz_risk = float(model.predict_proba(baz_x)[0, 1])
-    baz_karar = karar_ver(baz_risk, esik_onay, esik_red)
 
-    adaylar = []
-
-    # 1. Gecikmeleri sıfırlama
-    s1 = girdi_df.copy()
-    for col in ("gecikme_sayisi", "en_uzun_gecikme", "son_ay_gecikme"):
-        if col in s1.columns:
-            s1[col] = 0
-    adaylar.append(("Gecikmeler sıfırlansa", s1))
-
-    # 2. Kart borcunu %50 azaltma
-    s2 = girdi_df.copy()
-    if "ort_borc" in s2.columns:
-        s2["ort_borc"] = s2["ort_borc"] * 0.5
-    adaylar.append(("Ortalama borç yarıya inse", s2))
-
-    # 3. Ödeme tutarını %50 artırma
-    s3 = girdi_df.copy()
-    if "ort_odeme" in s3.columns:
-        s3["ort_odeme"] = s3["ort_odeme"] * 1.5
-    adaylar.append(("Aylık ödeme %50 artsa", s3))
-
-    satirlar = []
-    for etiket, df_s in adaylar:
-        x_s = oransal_ozellikler(df_s)
-        p_s = float(model.predict_proba(x_s)[0, 1])
-        k_s = karar_ver(p_s, esik_onay, esik_red)
-        fark_puan = (p_s - baz_risk) * 100
-        satirlar.append({
-            "Senaryo": etiket,
-            "Yeni Risk (%)": f"%{p_s * 100:.1f}",
-            "Değişim (puan)": f"{fark_puan:+.1f}",
-            "Yeni Karar": k_s,
-            "Mevcut Karar": baz_karar,
-        })
-
-    return pd.DataFrame(satirlar)
-def test_verisi():
-    """Train/test ayrımındaki %20 test alt kümesini döndürür."""
+def test_verisi() -> pd.DataFrame:
+    """Eğitimle aynı ayrımdaki (%20, random_state=42, stratify) test alt kümesini döndürür."""
     from sklearn.model_selection import train_test_split
-    from decision_support import KOK
 
-    veri_yolu = os.path.join(KOK, "data", "raw", "UCI_Credit_Card.csv")
-    df = pd.read_csv(veri_yolu)
-    _, test = train_test_split(
-        df,
-        test_size=0.20,
-        random_state=42,
-        stratify=df[HEDEF],
-    )
-    return test
-def adalet(df, onay_veya_grup, esik: float = 0.25, grup_kolonu: str = "SEX"):
-    """Grup bazında onay/risk tablosu ve kısa özet metni döndürür."""
-    if df is None or getattr(df, "empty", True):
-        return pd.DataFrame(), "Veri bulunamadı."
+    df = pd.read_csv(ham_veri_yolu())
+    return train_test_split(df, test_size=0.20, random_state=42, stratify=df[HEDEF])[1]
 
-    dizi = np.asarray(onay_veya_grup)
 
-    # Eğer onay maskesi/olasılığı geldiyse eşiğe göre onay durumuna çevir
-    if dizi.dtype == bool:
-        onay_durumu = dizi.astype(int)
-    elif np.issubdtype(dizi.dtype, np.number):
-        # 0/1 dizisi veya olasılık dizisi: eşik altında kalanları onaylanmış say
-        benzersiz = set(np.unique(dizi[~np.isnan(dizi)])) if len(dizi) > 0 else set()
-        if benzersiz.issubset({0, 1, 0.0, 1.0}):
-            onay_durumu = (dizi == 1).astype(int)
-        else:
-            onay_durumu = (dizi < float(esik)).astype(int)
-    else:
-        onay_durumu = pd.Series(dizi).astype(bool).astype(int).to_numpy()
+def aciklama(model, girdi: pd.DataFrame, referans: pd.DataFrame) -> pd.Series:
+    """Medyan referanslı özellik etkisi.
 
-    if grup_kolonu in df.columns:
-        gruplar = df[grup_kolonu]
-        grup_adi = grup_kolonu
-    else:
-        gruplar = pd.Series(["Tümü"] * len(df), index=df.index)
-        grup_adi = "Grup"
+    Her özellik tek tek referans verinin medyanına çekilir; olasılıktaki fark o özelliğin katkısıdır
+    (pozitif = bu değer, tipik müşteriye göre riski artırıyor). SHAP/LIME kurulu değilse yedek olarak kullanılır.
+    """
+    x = girdi.iloc[[0]]
+    medyan = referans.median()
+    p = float(model.predict_proba(x)[0, 1])
+    etki = {}
+    for ad in x.columns:
+        x_ref = x.copy()
+        x_ref[ad] = medyan[ad]
+        etki[ad] = p - float(model.predict_proba(x_ref)[0, 1])
+    return pd.Series(etki, name="Medyan referanslı etki")
 
-    calisma = pd.DataFrame({
-        grup_adi: gruplar.to_numpy() if hasattr(gruplar, "to_numpy") else gruplar,
-        "_onay": onay_durumu,
-    })
 
-    tablo = (
-        calisma.groupby(grup_adi, dropna=False)
-        .agg(
-            kisi_sayisi=("_onay", "size"),
-            onay_sayisi=("_onay", "sum"),
-            onay_orani=("_onay", "mean"),
-        )
-        .reset_index()
-    )
+def senaryolar(model, girdi: pd.DataFrame, esik_onay: float | None = None, esik_red: float | None = None,
+               duzelt=None) -> pd.DataFrame:
+    """Sabit "ne farklı olsaydı?" senaryoları (girdi: modelin 6 oransal özelliği, tek satır)."""
+    meta = meta_yukle()
+    esik_onay = meta["esik_onay"] if esik_onay is None else esik_onay
+    esik_red = meta["esik_red"] if esik_red is None else esik_red
 
-    if len(tablo) == 0:
-        ozet = "Grup özeti oluşturulamadı."
-    else:
-        min_oran = float(tablo["onay_orani"].min())
-        max_oran = float(tablo["onay_orani"].max())
-        fark_puan = (max_oran - min_oran) * 100
-        ozet = f"Gruplar arası onay oranı farkı {fark_puan:.1f} puan."
+    def risk(x: pd.DataFrame) -> float:
+        p = float(model.predict_proba(x)[0, 1])
+        return duzelt(p) if duzelt else p
 
-    return tablo, ozet
+    x0 = girdi.iloc[[0]]
+    r0 = risk(x0)
+    adaylar = {
+        "Hiç gecikme olmasaydı": x0.assign(gecikme_sayisi=0, en_uzun_gecikme=0, son_ay_gecikme=0),
+        "Ekstre borcu tamamen ödenseydi": x0.assign(odeme_orani=1.0),
+        "Limit kullanımı yarıya insaydı": x0.assign(limit_kullanim_orani=x0["limit_kullanim_orani"] * 0.5),
+    }
+    satirlar = [{"Senaryo": "Şu anki durum", "Risk (%)": round(r0 * 100, 1), "Değişim (puan)": 0.0,
+                 "Karar": karar_ver(r0, esik_onay, esik_red)}]
+    for ad, x in adaylar.items():
+        r = risk(x)
+        satirlar.append({"Senaryo": ad, "Risk (%)": round(r * 100, 1), "Değişim (puan)": round((r - r0) * 100, 1),
+                         "Karar": karar_ver(r, esik_onay, esik_red)})
+    return pd.DataFrame(satirlar)
+
+
+def _gruplar(df: pd.DataFrame) -> dict[str, pd.Series]:
+    egitim = {1: "Lisansüstü", 2: "Üniversite", 3: "Lise"}
+    medeni = {1: "Evli", 2: "Bekar"}
+    return {
+        "Cinsiyet": df["SEX"].map({1: "Erkek", 2: "Kadın"}),
+        "Yaş": pd.cut(df["AGE"], [0, 29, 39, 49, 200], labels=["<30", "30-39", "40-49", "50+"]),
+        "Eğitim": df["EDUCATION"].map(egitim).fillna("Diğer"),
+        "Medeni durum": df["MARRIAGE"].map(medeni).fillna("Diğer"),
+    }
+
+
+def adalet(df: pd.DataFrame, risk, esik: float):
+    """Gruplara göre onay oranı, yanlış pozitif (FPR) ve yakalama (TPR) oranları.
+
+    Onay: risk < eşik. Yanlış pozitif: temerrüt etmeyecek biri reddedilmiş/işaretlenmiş (risk >= eşik).
+    Dönüş: (grup tablosu, özet tablosu). Özet, en az MIN_GRUP kişilik gruplar arasındaki farkları verir.
+    """
+    risk = np.asarray(risk, dtype=float)
+    y = df[HEDEF].to_numpy()
+    isaret = risk >= esik
+    satirlar = []
+    for ozellik, grup in _gruplar(df).items():
+        adlar = list(grup.cat.categories) if hasattr(grup, "cat") else sorted(grup.dropna().unique())
+        for ad in adlar:
+            m = (grup == ad).to_numpy()
+            neg, poz = m & (y == 0), m & (y == 1)
+            satirlar.append({
+                "Özellik": ozellik, "Grup": ad, "Kişi": int(m.sum()),
+                "Gerçek temerrüt": y[m].mean(),
+                "Onay oranı": 1 - isaret[m].mean(),
+                "Yanlış pozitif oranı": isaret[neg].mean() if neg.any() else np.nan,
+                "Yakalama (TPR)": isaret[poz].mean() if poz.any() else np.nan,
+            })
+    tablo = pd.DataFrame(satirlar)
+
+    ozet_satirlar = []
+    for ozellik, t in tablo[tablo["Kişi"] >= MIN_GRUP].groupby("Özellik"):
+        maks = t["Onay oranı"].max()
+        ozet_satirlar.append({
+            "Özellik": ozellik,
+            "Onay oranı min/maks": t["Onay oranı"].min() / maks if maks > 0 else np.nan,
+            "FPR farkı": t["Yanlış pozitif oranı"].max() - t["Yanlış pozitif oranı"].min(),
+            "TPR farkı": t["Yakalama (TPR)"].max() - t["Yakalama (TPR)"].min(),
+        })
+    return tablo, pd.DataFrame(ozet_satirlar)

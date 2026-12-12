@@ -50,8 +50,10 @@ Sınırlılıklar gizlenmez: veri 2005 Tayvan'a aittir, ihtiyaç kredisi için d
 - Random Forest
 - XGBoost
 
-Farklar küçüktür (ROC-AUC 0.752 / 0.769 / 0.770). Uygulamada **sigmoid ile kalibre edilmiş Random Forest** kullanılır
-(6 oransal özellik, `python src/train.py`); gerekçe ve karşılaştırmalar `docs/model_notlari.md` içindedir.
+Ağaç tabanlı modeller (Random Forest, XGBoost) arasındaki fark küçüktür (ROC-AUC 0.769 / 0.770) ve %95 bootstrap güven aralıklarında
+birbirinden ayırt edilemez; Lojistik Regresyon ise (0.752) yaklaşık 0.017 daha düşüktür ve bu fark anlamlıdır. Uygulamada **kalibre edilmiş
+Random Forest** kullanılır (yöntem sigmoid/isotonic arasından eğitim verisindeki Brier skoruna göre otomatik seçilir; şu an isotonic,
+6 oransal özellik, `python src/train.py`). Gerekçe ve karşılaştırmalar `docs/model_notlari.md` ve `reports/model_karsilastirma.md` içindedir.
 
 Modeller aşağıdaki performans metrikleri üzerinden değerlendirilmiştir:
 
@@ -76,7 +78,7 @@ Model tahminlerinin anlaşılabilir ve yorumlanabilir olmasını sağlamak amac�
 
 ### 4. Karar Destek Sistemi
 
-Model tarafından hesaplanan risk olasılıkları, belirlenen eşik değerleri (0.21 / 0.50) ve maliyet analizi doğrultusunda üç farklı karar kategorisine dönüştürülür:
+Model tarafından hesaplanan risk olasılıkları, belirlenen eşik değerleri (0.20 / 0.50) ve maliyet analizi doğrultusunda üç farklı karar kategorisine dönüştürülür:
 
 - **Onay:** Düşük riskli başvurular.
 - **Manuel İnceleme:** Orta seviyede risk taşıyan başvurular.
@@ -129,7 +131,7 @@ Sistem, Streamlit ile geliştirilmiş bir web arayüzü sunar (`streamlit run ap
 
 UCI Default of Credit Card Clients (Yeh, 2009; Tayvan, 2005; CC BY 4.0). Dosya `data/raw/UCI_Credit_Card.csv` olarak repoda bulunur. Türkiye verisi yalnızca bağlam ve banka kuralları için kullanılır.
 
-Test sonuçları (6.000 kişi, bir kez değerlendirildi): ROC-AUC 0.7652, PR-AUC 0.5509, KS 0.4129, Gini 0.5305, Brier 0.138.
+Test sonuçları (6.000 kişi, bir kez değerlendirildi): ROC-AUC 0.7642, PR-AUC 0.5448, KS 0.4083, Gini 0.5283, Brier 0.1372.
 
 **Önemli sınırlılık:** Model Tayvan'daki *kredi kartı* temerrüdünü öğrenmiştir; banka modülü ise Türkiye'de *ihtiyaç kredisi*
 ön uygunluğunu gösterir. Olasılıklar %22,1'lik eğitim taban oranına bağlıdır. Ayrıntı: `docs/model_notlari.md`.
@@ -200,7 +202,7 @@ streamlit run app/app.py
 - [x] Streamlit uygulamasının geliştirilmesi
 - [x] Kısıtlı karşı-olgusal açıklama araması (`src/oneri.py`)
 - [x] Global SHAP özet grafiği ve kalibrasyon eğrisi (`src/model_gorselleri.py`)
-- [ ] Model karşılaştırmasında güven aralıkları
+- [x] Model karşılaştırmasında bootstrap güven aralıkları (`reports/model_karsilastirma.md`)
 - [ ] Dış doğrulama (ikinci veri seti)
 - [x] Notebook'lar güncel modele göre düzenlendi ve çıktılarıyla kaydedildi
 - [ ] Final raporu ve sunumun hazırlanması

@@ -27,14 +27,11 @@ FINDEKS_YOLU = os.path.join(KOK, "data", "external", "findeks_bantlari.csv")
 VARSAYILAN_MIN_YAS = 18
 # Yalnızca Akbank bu sınırı yayımlıyor; diğer bankalar için referans değer olarak kullanılır (varsayım).
 VARSAYILAN_TAKSIT_GELIR_ORANI = 0.50
-<<<<<<< HEAD
 KARAR_IHTIMAL_HARITASI = {
     "Onayla": "Yüksek",
     "Manuel İnceleme": "Orta",
     "Reddet": "Düşük",
 }
-=======
->>>>>>> ae380dd140a6d30c1531c4cf697db5aeac09bca4
 
 
 def banka_yukle(yol: str = BANKA_YOLU) -> pd.DataFrame:
@@ -46,11 +43,7 @@ def vade_kurallari_yukle(yol: str = VADE_YOLU) -> pd.DataFrame:
 
 
 def findeks_bandi(not_degeri: int | None, yol: str = FINDEKS_YOLU) -> str | None:
-<<<<<<< HEAD
     if not_degeri is None or not_degeri < 0:
-=======
-    if not_degeri is None:
->>>>>>> ae380dd140a6d30c1531c4cf697db5aeac09bca4
         return None
     bantlar = pd.read_csv(yol, encoding="utf-8")
     for _, b in bantlar.iterrows():
@@ -70,7 +63,6 @@ def azami_vade(tutar: float, vade_tablosu: pd.DataFrame) -> int:
 
 def taksit_hesapla(tutar: float, aylik_faiz_yuzde: float, vade_ay: int) -> float:
     """Eşit taksitli (anüite) aylık taksit. Masraf ve vergiler dahil değildir."""
-<<<<<<< HEAD
     if tutar < 0:
         raise ValueError("tutar negatif olamaz")
     if aylik_faiz_yuzde < 0:
@@ -78,11 +70,6 @@ def taksit_hesapla(tutar: float, aylik_faiz_yuzde: float, vade_ay: int) -> float
     if vade_ay <= 0:
         raise ValueError("vade pozitif olmalı")
     r = aylik_faiz_yuzde / 100.0
-=======
-    r = aylik_faiz_yuzde / 100.0
-    if vade_ay <= 0:
-        raise ValueError("vade pozitif olmalı")
->>>>>>> ae380dd140a6d30c1531c4cf697db5aeac09bca4
     if r == 0:
         return tutar / vade_ay
     return tutar * r / (1 - (1 + r) ** (-vade_ay))
@@ -135,24 +122,17 @@ def degerlendir(
 
     genel_faiz = bankalar["referans_faiz_yuzde"].dropna().median()
     yasal_vade = azami_vade(istenen_tutar, vade_tablosu)
-<<<<<<< HEAD
     bant = findeks_bandi(findeks_notu, yol=FINDEKS_YOLU)
     temel_ihtimal = KARAR_IHTIMAL_HARITASI.get(karar, "Orta")
-=======
-    bant = findeks_bandi(findeks_notu)
->>>>>>> ae380dd140a6d30c1531c4cf697db5aeac09bca4
     sonuclar: list[BankaSonucu] = []
 
     for _, b in bankalar.iterrows():
         notlar: list[str] = []
         nedenler: list[str] = []
 
-<<<<<<< HEAD
         if karar not in KARAR_IHTIMAL_HARITASI:
             notlar.append(f"Tanımsız karar etiketi ('{karar}') için 'Orta' baz ihtimal varsayıldı.")
 
-=======
->>>>>>> ae380dd140a6d30c1531c4cf697db5aeac09bca4
         min_yas = VARSAYILAN_MIN_YAS if pd.isna(b["min_yas"]) else int(b["min_yas"])
         if pd.isna(b["min_yas"]):
             notlar.append("Bankanın yaş şartı kaynakta bulunamadı, 18 kabul edildi.")
@@ -180,7 +160,6 @@ def degerlendir(
         oran = VARSAYILAN_TAKSIT_GELIR_ORANI if pd.isna(b["azami_taksit_gelir_orani"]) else float(b["azami_taksit_gelir_orani"])
         if pd.isna(b["azami_taksit_gelir_orani"]):
             notlar.append("Taksit/gelir sınırı bu banka için yayımlanmamış; %50 referans alındı (Akbank'ın yayımladığı değer).")
-<<<<<<< HEAD
 
         if aylik_gelir <= 0:
             yuk = float("inf")
@@ -188,9 +167,6 @@ def degerlendir(
         else:
             yuk = (mevcut_aylik_borc_odemesi + taksit) / aylik_gelir
 
-=======
-        yuk = (mevcut_aylik_borc_odemesi + taksit) / aylik_gelir if aylik_gelir > 0 else float("inf")
->>>>>>> ae380dd140a6d30c1531c4cf697db5aeac09bca4
         taksit_siniri = max(0.0, oran * aylik_gelir - mevcut_aylik_borc_odemesi)
         az_tutar = azami_tutar(taksit_siniri, faiz, vade, vade_tablosu)
 
@@ -199,16 +175,10 @@ def degerlendir(
             notlar = [f"Şart sağlanmıyor: {n}" for n in nedenler] + notlar
         elif yuk > oran:
             ihtimal = "Düşük"
-<<<<<<< HEAD
             if aylik_gelir > 0:
                 notlar.append(f"Toplam taksit/gelir oranı %{yuk * 100:.0f}, sınır %{oran * 100:.0f}. Tutarı veya taksit yükünü azaltın.")
         else:
             ihtimal = temel_ihtimal
-=======
-            notlar.append(f"Toplam taksit/gelir oranı %{yuk * 100:.0f}, sınır %{oran * 100:.0f}. Tutarı veya taksit yükünü azaltın.")
-        else:
-            ihtimal = {"Onayla": "Yüksek", "Manuel İnceleme": "Orta", "Reddet": "Düşük"}[karar]
->>>>>>> ae380dd140a6d30c1531c4cf697db5aeac09bca4
             if ihtimal == "Düşük":
                 notlar.append("Model riski yüksek bulduğu için ihtimal düşük.")
 
@@ -223,8 +193,4 @@ def degerlendir(
             kaynak_durumu=b["kaynak_durumu"], notlar=notlar))
 
     sira = {"Yüksek": 0, "Orta": 1, "Düşük": 2, "Uygun değil": 3}
-<<<<<<< HEAD
     return sorted(sonuclar, key=lambda s: (sira[s.ihtimal], s.toplam_geri_odeme_tl or 0))
-=======
-    return sorted(sonuclar, key=lambda s: (sira[s.ihtimal], s.toplam_geri_odeme_tl or 0))
->>>>>>> ae380dd140a6d30c1531c4cf697db5aeac09bca4

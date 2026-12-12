@@ -28,21 +28,29 @@ Para birimine bağımsızlığın bedeli yaklaşık 0.01 ROC-AUC'dir.
 ## Eşik seçimi (tek kaynak: model_metadata.json)
 
 - Eşikler yalnızca **eğitim verisinin out-of-fold olasılıklarıyla** seçilir; test verisi yalnızca son değerlendirmede kullanılır.
-- `esik_onay`: yanlış onay maliyeti 5, yanlış ret maliyeti 1 varsayımıyla toplam maliyeti en azaltan eşik (0.21).
+- `esik_onay`: yanlış onay maliyeti 5, yanlış ret maliyeti 1 varsayımıyla toplam maliyeti en azaltan eşik (0.20).
 - `esik_red = 0.50`: kalibre olasılık 0.5 ve üzeri, temerrüdün temerrütsüzlükten daha olası olduğu anlamına gelir.
-- Bölgeler: **Onayla** (p < 0.21), **Manuel İnceleme** (0.21 - 0.50), **Reddet** (p ≥ 0.50).
+- Bölgeler: **Onayla** (p < 0.20), **Manuel İnceleme** (0.20 - 0.50), **Reddet** (p ≥ 0.50).
   Riskli başvurular otomatik reddedilmez; yalnızca yüksek riskliler reddedilir, ara bölge insan incelemesine gider.
 - Maliyet oranı (5:1) bir varsayımdır, gerçek bir bankanın maliyetini temsil etmez.
 
+## Kalibrasyon yöntemi ve güven aralıkları
+
+- `src/train.py`, eğitim verisinde 5 katlı OOF Brier skoruna göre sigmoid ve isotonic kalibrasyonu karşılaştırır ve daha iyisini seçer
+  (sigmoid 0.1358, isotonic 0.1353; seçilen: isotonic). Seçim `model_metadata.json` içinde kayıtlıdır.
+- `reports/model_karsilastirma.md` modellerin ROC-AUC / PR-AUC / Brier değerleri için %95 bootstrap güven aralıkları ve eşleştirilmiş
+  AUC farklarını içerir: Lojistik Regresyon ağaç modellerinden anlamlı biçimde düşüktür (≈ -0.017), Random Forest ile XGBoost arasındaki
+  fark ise 0'dan ayırt edilemez. Bu yüzden model seçimi yalnızca AUC'ye değil, kalibrasyon ve yorumlanabilirliğe de dayanır.
+
 ## Test sonuçları (6.000 müşteri, bir kez değerlendirildi)
 
-ROC-AUC 0.7652, PR-AUC 0.5509, KS 0.4129, Gini 0.5305, Brier 0.138.
+ROC-AUC 0.7642, PR-AUC 0.5448, KS 0.4083, Gini 0.5283, Brier 0.1372.
 
 | Karar | Müşteri payı | Gerçek temerrüt oranı |
 |---|---|---|
-| Onayla | %67.0 | %11.9 |
-| Manuel İnceleme | %19.8 | %28.3 |
-| Reddet | %13.2 | %64.8 |
+| Onayla | %67.9 | %12.1 |
+| Manuel İnceleme | %19.4 | %29.1 |
+| Reddet | %12.7 | %65.2 |
 
 Bölgeler artan risk sırasındadır (genel temerrüt oranı %22.1).
 

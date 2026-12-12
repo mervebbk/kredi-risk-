@@ -54,7 +54,6 @@ def kullanici_ozellikleri(
     """
     limit_orani = 0.0 if kart_limiti <= 0 else min(max(ort_aylik_borc / kart_limiti, 0.0), 2.0)
     odeme_orani = 1.0 if ort_aylik_borc <= 0 else min(max(ort_aylik_odeme / ort_aylik_borc, 0.0), 1.0)
-<<<<<<< HEAD
     son_ay = max(0, int(son_ay_gecikme_ay))
     en_uzun = max(0, int(en_uzun_gecikme_ay), son_ay)
     gecikme_adet = min(max(0, int(gecikme_sayisi)), 6)
@@ -68,14 +67,5 @@ def kullanici_ozellikleri(
         "en_uzun_gecikme": en_uzun,
         "son_ay_gecikme": son_ay,
         "AGE": max(0, int(yas)),
-=======
-    satir = {
-        "limit_kullanim_orani": limit_orani,
-        "odeme_orani": odeme_orani,
-        "gecikme_sayisi": int(gecikme_sayisi),
-        "en_uzun_gecikme": int(en_uzun_gecikme_ay),
-        "son_ay_gecikme": int(son_ay_gecikme_ay),
-        "AGE": int(yas),
->>>>>>> ae380dd140a6d30c1531c4cf697db5aeac09bca4
     }
     return pd.DataFrame([satir])[OZELLIK_SIRASI]
